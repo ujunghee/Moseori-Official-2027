@@ -8,24 +8,28 @@
 <div id="P26Gallery-{{ section.id }}" class="p26-gallery" role="region" aria-label="{{ 'products.product.media.gallery_viewer' | t }}">
   <div class="p26-gallery-inner">
     {%- if product.media.size > 1 -%}
-      {%- if product.media.size > 6 -%}
-        {%- assign max_offset = product.media.size | minus: 4 -%}
-        {%- assign thumb_offset = "now" | date: "%s" | plus: 0 | modulo: max_offset -%}
-      {%- else -%}
-        {%- assign thumb_offset = 0 -%}
-      {%- endif -%}
-      <div class="p26-thumbs" role="tablist">
-        {%- for media in product.media offset: thumb_offset limit: 4 -%}
+      {%- comment -%} 썸네일 최대 5개: 처음·중간·끝을 기준으로 전체 이미지에서 균등하게 선택 {%- endcomment -%}
+      {%- liquid
+        assign media_last = product.media.size | minus: 1
+        assign thumb_steps = media_last | at_most: 4
+        assign thumb_divisor = thumb_steps | times: 2
+      -%}
+      <div class="p26-thumbs">
+        {%- for thumb_step in (0..thumb_steps) -%}
+          {%- liquid
+            assign media_index = thumb_step | times: media_last | times: 2 | plus: thumb_steps | divided_by: thumb_divisor
+            assign media_position = media_index | plus: 1
+            assign media = product.media[media_index]
+          -%}
           <button
             type="button"
-            class="p26-thumb{% if media.id == featured_media.id %} is-active{% endif %}"
+            class="p26-thumb{% if forloop.first %} is-active{% endif %}"
             data-target="{{ section.id }}-{{ media.id }}"
-            aria-label="{{ 'products.product.media.load_image' | t: index: forloop.index }}"
-            aria-current="{% if media.id == featured_media.id %}true{% else %}false{% endif %}"
-            role="tab"
+            aria-label="{{ 'products.product.media.load_image' | t: index: media_position }}"
+            aria-current="{% if forloop.first %}true{% else %}false{% endif %}"
           >
-            {% if media.media_type == 'image' %}
-              {{ media.preview_image | image_url: width: 144 | image_tag: loading: 'lazy', alt: media.alt, class: 'p26-thumb__img' }}
+            {% if media.preview_image %}
+              {{ media.preview_image | image_url: width: 240 | image_tag: loading: 'lazy', alt: media.alt, class: 'p26-thumb__img' }}
             {% else %}
               <span class="p26-thumb__placeholder">{{ 'product-' | append: media.position | placeholder_svg_tag }}</span>
             {% endif %}
@@ -43,7 +47,9 @@
             data-media-id="{{ section.id }}-{{ media.id }}"
           >
             {%- if media.media_type == 'image' -%}
-              {% render 'product-thumbnail', media: media, media_count: product.media.size, position: forloop.index, desktop_layout: 'stacked', mobile_layout: 'show', loop: section.settings.enable_video_looping, modal_id: section.id, section: section, xr_button: false, media_width: 1.0, media_fit: section.settings.media_fit, constrain_to_viewport: section.settings.constrain_to_viewport, lazy_load: forloop.index %}
+              {%- assign desktop_lazy = true -%}
+              {%- if forloop.first -%}{%- assign desktop_lazy = false -%}{%- endif -%}
+              {% render 'product-thumbnail', media: media, media_count: product.media.size, position: forloop.index, desktop_layout: 'stacked', mobile_layout: 'show', loop: section.settings.enable_video_looping, modal_id: section.id, section: section, xr_button: false, media_width: 0.5, media_fit: section.settings.media_fit, constrain_to_viewport: false, lazy_load: desktop_lazy %}
             {%- else -%}
               {% render 'product-thumbnail', media: media, media_count: product.media.size, position: forloop.index, desktop_layout: 'stacked', mobile_layout: 'show', loop: section.settings.enable_video_looping, modal_id: section.id, section: section, xr_button: true, media_width: 1.0, media_fit: section.settings.media_fit, constrain_to_viewport: section.settings.constrain_to_viewport, lazy_load: forloop.index %}
             {%- endif -%}

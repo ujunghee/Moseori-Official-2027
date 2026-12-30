@@ -14,7 +14,7 @@
             {{ card_product.featured_media | image_url }} {{ card_product.featured_media.width }}w
           "
           src="{{ card_product.featured_media | image_url: width: 533 }}"
-          sizes="(min-width: 750px) 18rem, 14rem"
+          sizes="(min-width: 1240px) 264px, (min-width: 750px) 22vw, 50vw"
           alt="{{ card_product.featured_media.alt | escape }}"
           loading="lazy"
           width="{{ card_product.featured_media.width }}"

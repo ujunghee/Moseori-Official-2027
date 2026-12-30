@@ -1,0 +1,151 @@
+{% comment %}
+  상품 설명을 소제목(PRODUCT INFORMATION, DETAIL, SIZE, CARE, COMPOSITION) 기준으로
+  Product Information / Size / Composition 아코디언 세 개로 나눈다.
+  Accepts: description
+{% endcomment %}
+
+{%- liquid
+  assign sep = '<!--p26-->'
+  assign nbsp = ' '
+  assign html = description | replace: '<div>', '' | replace: '</div>', ''
+  assign html = html | replace: '</p>', '</p><!--p26-->' | replace: '</ul>', '</ul><!--p26-->' | replace: '</ol>', '</ol><!--p26-->'
+  assign chunks = html | split: sep
+
+  assign info = ''
+  assign size_info = ''
+  assign composition = ''
+  assign care = ''
+  assign current = 'info'
+  assign intro = true
+
+  assign plain = description | strip_html | replace: '&nbsp;', ' ' | replace: nbsp, ' ' | upcase
+  assign has_composition = false
+  if plain contains 'COMPOSITION'
+    assign has_composition = true
+  endif
+  assign has_detail = false
+  if description contains '>DETAIL<'
+    assign has_detail = true
+  endif
+-%}
+
+{%- for chunk in chunks -%}
+  {%- liquid
+    assign block_html = chunk | strip
+    if block_html == blank
+      continue
+    endif
+
+    assign text = block_html | strip_html | replace: '&nbsp;', ' ' | replace: nbsp, ' ' | replace: '&quot;', '"' | strip
+    if text == blank
+      unless block_html contains '<img'
+        continue
+      endunless
+    endif
+
+    assign target = current
+    assign is_para = false
+    assign head = block_html | slice: 0, 2
+    if head == '<p'
+      assign is_para = true
+    endif
+
+    if is_para
+      assign key = text | upcase
+      assign key_start = key | slice: 0, 5
+      assign first_char = text | slice: 0, 1
+
+      if key == 'PRODUCT INFORMATION'
+        assign current = 'info'
+        assign intro = true
+        continue
+      elsif key == 'DETAIL' or key == 'DETAILS'
+        assign current = 'info'
+        assign intro = false
+        continue
+      elsif key == 'SIZE' or key == 'SIZES' or key == 'SIZE GUIDE' or key == 'SIZE CHART'
+        assign current = 'size'
+        assign intro = false
+        continue
+      elsif key == 'COMPOSITION'
+        assign current = 'composition'
+        assign intro = false
+        continue
+      elsif key == 'CARE'
+        assign current = 'care'
+        assign intro = false
+        assign block_html = '<p class="p26-description__subhead">CARE</p>'
+        assign target = 'care'
+      elsif key contains 'DIMENSION' or key contains 'HEAD SIZE' or key contains 'TIE LENGTH'
+        if key.size < 30
+          assign current = 'size'
+          assign intro = false
+          assign target = 'size'
+          assign block_html = '<p class="p26-description__subhead">' | append: text | append: '</p>'
+        endif
+      elsif key_start == 'SIZE ' and current != 'size'
+        assign current = 'size'
+        assign intro = false
+        assign target = 'size'
+      elsif key contains 'MADE BY'
+        assign current = 'info'
+        assign intro = false
+        assign target = 'info'
+      elsif first_char == '"' or first_char == '“' or first_char == '”'
+        if current == 'size'
+          if text contains '주문' or text contains '환불' or text contains '교환' or text contains '출고' or text contains '배송'
+            assign current = 'info'
+            assign target = 'info'
+          endif
+        endif
+      elsif intro and has_composition == false
+        if has_detail or text contains '%'
+          assign target = 'composition'
+        endif
+      endif
+    else
+      assign intro = false
+    endif
+
+    case target
+      when 'size'
+        assign size_info = size_info | append: block_html
+      when 'composition'
+        assign composition = composition | append: block_html
+      when 'care'
+        assign care = care | append: block_html
+      else
+        assign info = info | append: block_html
+    endcase
+  -%}
+{%- endfor -%}
+
+{%- liquid
+  if composition != blank
+    assign composition = composition | append: care
+  else
+    assign info = info | append: care
+  endif
+  if info == blank and size_info == blank and composition == blank
+    assign info = description
+  endif
+-%}
+
+{%- if info != blank -%}
+  <details class="p26-description" open>
+    <summary class="p26-description__toggle">Product Information</summary>
+    <div class="p26-description__body product__description rte quick-add-hidden">{{ info }}</div>
+  </details>
+{%- endif -%}
+{%- if size_info != blank -%}
+  <details class="p26-description"{% if info == blank %} open{% endif %}>
+    <summary class="p26-description__toggle">Size</summary>
+    <div class="p26-description__body p26-description__body--size product__description rte quick-add-hidden">{{ size_info }}</div>
+  </details>
+{%- endif -%}
+{%- if composition != blank -%}
+  <details class="p26-description">
+    <summary class="p26-description__toggle">Composition</summary>
+    <div class="p26-description__body product__description rte quick-add-hidden">{{ composition }}</div>
+  </details>
+{%- endif -%}

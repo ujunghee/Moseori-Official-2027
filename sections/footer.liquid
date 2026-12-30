@@ -1,4 +1,47 @@
 {% comment %}theme-check-disable UndefinedObject{% endcomment %}
+{%- if template.name == 'collection' or template.name == 'product' -%}
+{%- style -%}
+  body {
+    grid-template-rows: 1fr auto;
+  }
+  .shop-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 0.8rem 1.6rem;
+    padding: 10rem 2.4rem 2.4rem;
+    color: #000;
+    font-family: "Times New Roman", Times, serif;
+    font-weight: 400;
+    letter-spacing: 0;
+    white-space: nowrap;
+  }
+  .shop-footer__terms {
+    color: inherit;
+    font-size: 1.6rem;
+    line-height: 1.8rem;
+    text-decoration: underline;
+    text-underline-position: from-font;
+    text-decoration-skip-ink: none;
+  }
+  .shop-footer__copyright {
+    margin-left: auto;
+    font-size: 1.4rem;
+    line-height: 2rem;
+  }
+  @media screen and (max-width: 749px) {
+    .shop-footer {
+      padding-left: 2rem;
+      padding-right: 2rem;
+    }
+  }
+{%- endstyle -%}
+<footer class="shop-footer">
+  <a class="shop-footer__terms" href="/pages/terms_conditions">TERMS &amp; CONDITIONS</a>
+  <small class="shop-footer__copyright">© 2024, MOSEORI</small>
+</footer>
+{%- else -%}
 {%- style -%}
   .footer {
    margin-top: 0px;
@@ -118,6 +161,7 @@
  </div>
 
 </footer>
+{%- endif -%}
 
 {% schema %}
 {

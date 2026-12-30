@@ -20,7 +20,7 @@
       </div>
 
     {%- when 'price' -%}
-      <div id="price-2026-{{ section.id }}" role="status" {{ block.shopify_attributes }}>
+      <div id="price-2026-{{ section.id }}" class="p26-price" role="status" {{ block.shopify_attributes }}>
         {%- render 'price', product: product, use_variant: true, show_badges: false, price_class: 'price--large' -%}
       </div>
       {%- if product.quantity_price_breaks_configured? -%}
@@ -36,7 +36,7 @@
           {%- if shop.shipping_policy.body != blank -%}{{ 'products.product.shipping_policy_html' | t: link: shop.shipping_policy.url }}{%- endif -%}
         </div>
       {%- endif -%}
-      <div {{ block.shopify_attributes }}>
+      <div class="p26-installment" {{ block.shopify_attributes }}>
         {%- assign installment_form_id = 'product-form-installment-2026-' | append: section.id -%}
         {%- form 'product', product, id: installment_form_id, class: 'installment caption-large' -%}
           <input type="hidden" name="id" value="{{ product.selected_or_first_available_variant.id }}">
@@ -61,10 +61,9 @@
 
     {%- when 'description' -%}
       {%- if product.description != blank -%}
-        <details class="p26-description" {{ block.shopify_attributes }}>
-          <summary class="p26-description__toggle">Product Details</summary>
-          <div class="product__description rte quick-add-hidden">{{ product.description }}</div>
-        </details>
+        <div class="p26-accordions" {{ block.shopify_attributes }}>
+          {% render 'product-2026-description', description: product.description %}
+        </div>
       {%- endif -%}
 
     {%- when 'sku' -%}
@@ -129,10 +128,12 @@
       </div>
 
     {%- when 'variant_picker' -%}
-      {% render 'product-variant-picker', product: product, block: block, product_form_id: product_form_id %}
+      {% render 'product-variant-picker', product: product, block: block, product_form_id: product_form_id, inline_labels: true %}
 
     {%- when 'buy_buttons' -%}
-      {%- render 'buy-buttons', block: block, product: product, product_form_id: product_form_id, section_id: section.id, show_pickup_availability: true -%}
+      <div class="p26-buy">
+        {%- render 'buy-buttons', block: block, product: product, product_form_id: product_form_id, section_id: section.id, show_pickup_availability: true -%}
+      </div>
 
     {%- when 'popup' -%}
       <modal-opener class="product-popup-modal__opener quick-add-hidden" data-modal="#PopupModal-2026-{{ block.id }}" {{ block.shopify_attributes }}>

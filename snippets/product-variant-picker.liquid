@@ -26,15 +26,46 @@
             assign picker_type = 'swatch'
           endif
         endif
+
+        assign option_label = option.name
+        assign option_class = ''
+        if inline_labels
+          assign option_key = option.name | downcase | strip
+          case option_key
+            when 'size', '사이즈', '크기'
+              assign option_label = 'size'
+              assign option_class = ' p26-option--size'
+            when 'color', 'colour', '색상', '컬러', '색깔'
+              assign option_label = 'color'
+              assign option_class = ' p26-option--color'
+            else
+              assign option_label = option_key
+          endcase
+          if option.values.size > 1
+            assign option_class = option_class | append: ' p26-option--multiple'
+          elsif option_class == ' p26-option--size'
+            assign only_value = option.values.first | append: '' | downcase | remove: ' ' | remove: '-' | remove: '_'
+            if only_value == 'onesize' or only_value == 'os' or only_value == 'free' or only_value == 'freesize' or only_value == '원사이즈' or only_value == '프리사이즈'
+              assign option_class = option_class | append: ' p26-option--text'
+            endif
+          endif
+        endif
       -%}
       {%- if picker_type == 'swatch' -%}
-        <fieldset class="js product-form__input product-form__input--swatch">
+        <fieldset class="js product-form__input product-form__input--swatch{{ option_class }}">
+          {%- if inline_labels -%}
+            <legend class="form__label">
+              {{- option_label -}}
+              <span class="visually-hidden">: <span data-selected-value>{{ option.selected_value }}</span></span>
+            </legend>
+          {%- else -%}
           <legend class="form__label">
             {{ option.name }}:
             <span data-selected-value>
               {{- option.selected_value -}}
             </span>
           </legend>
+          {%- endif -%}
           {% render 'product-variant-options',
             product: product,
             option: option,
@@ -44,8 +75,8 @@
           %}
         </fieldset>
       {%- elsif picker_type == 'button' -%}
-        <fieldset class="js product-form__input product-form__input--pill">
-          <legend class="form__label">{{ option.name }}</legend>
+        <fieldset class="js product-form__input product-form__input--pill{{ option_class }}">
+          <legend class="form__label">{{ option_label }}</legend>
           {% render 'product-variant-options',
             product: product,
             option: option,

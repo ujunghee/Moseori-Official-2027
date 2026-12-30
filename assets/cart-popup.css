@@ -1,0 +1,253 @@
+/* 장바구니 드로어: 360 너비, 여백 16 */
+.cart-popup {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  visibility: hidden;
+  pointer-events: none;
+  color: #1e1e1e;
+  font-family: "Times New Roman", Times, "Pretendard Variable", Pretendard, serif;
+  font-size: 1.2rem;
+  font-weight: 400;
+  line-height: 1.4rem;
+  letter-spacing: 0;
+  transition: visibility 0s linear 0.5s;
+}
+
+.cart-popup.active {
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+
+.cart-popup-overlay,
+.cart-popup-overlay:empty {
+  display: block;
+  position: absolute;
+  inset: 0;
+}
+
+.cart-popup-content {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  width: min(36rem, calc(100% - 4.8rem));
+  background: #fffcf9;
+  box-shadow: inset 0.1rem 0 0 rgba(0, 0, 0, 0.1), 0 0 0.6rem rgba(47, 44, 44, 0.06);
+  outline: none;
+  transform: translateX(100%);
+  transition: transform 0.5s cubic-bezier(0.41, 0.01, 0.25, 1);
+}
+
+.cart-popup.active .cart-popup-content {
+  transform: translateX(0);
+}
+
+.cart-popup button {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+
+.cart-popup-items,
+.cart-popup-items:empty {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 1.6rem;
+  min-height: 0;
+  padding: 1.6rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.cart-popup-item {
+  display: grid;
+  grid-template-columns: 9.6rem minmax(0, 1fr);
+  column-gap: 2rem;
+  flex: none;
+  transition: opacity 0.2s;
+}
+
+.cart-popup-item.item-updating {
+  opacity: 0.6;
+  pointer-events: none;
+}
+
+.cart-popup-item-image {
+  display: block;
+  width: 9.6rem;
+  height: 11.9rem;
+  overflow: hidden;
+}
+
+.cart-popup-item-image img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cart-popup-item-details {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.2rem;
+  min-height: 11.9rem;
+}
+
+.cart-popup-item-title {
+  display: block;
+  color: inherit;
+  text-decoration: none;
+  text-transform: uppercase;
+}
+
+.cart-popup-item-variant {
+  display: flex;
+  flex-wrap: wrap;
+  column-gap: 0.2rem;
+  margin-top: 0.6rem;
+  color: #757575;
+  text-transform: uppercase;
+}
+
+.cart-popup-item-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.8rem;
+}
+
+.cart-popup .cart-popup-item-remove {
+  color: #757575;
+  transition: color 0.2s;
+}
+
+.cart-popup .cart-popup-item-remove:hover {
+  color: #1e1e1e;
+}
+
+/* 26 x 26 칸 3개, 테두리 1px 겹침 */
+.cart-popup-item-quantity-control {
+  display: flex;
+  flex: none;
+}
+
+.cart-popup .cart-popup-item-quantity-control > * {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.6rem;
+  height: 2.6rem;
+  border: 0.1rem solid rgba(0, 0, 0, 0.2);
+  font-size: 1.4rem;
+  line-height: 1.6rem;
+}
+
+.cart-popup .cart-popup-item-quantity-control button {
+  font-size: 1.6rem;
+}
+
+.cart-popup .cart-popup-item-quantity-control > * + * {
+  margin-left: -0.1rem;
+}
+
+.cart-popup .cart-popup-item-quantity {
+  padding: 0 0.4rem;
+}
+
+.cart-popup .cart-popup-item-quantity-control button:disabled {
+  color: #b3b3b3;
+  cursor: not-allowed;
+}
+
+.cart-popup-item-price {
+  margin-top: 0.7rem;
+  text-align: right;
+}
+
+.cart-popup-empty {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  color: #757575;
+  font-size: 1.4rem;
+  line-height: 1.6rem;
+}
+
+.cart-popup-footer {
+  flex: none;
+}
+
+.cart-popup-subtotal {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.6rem;
+  padding: 0 1.6rem;
+  font-size: 1.4rem;
+  line-height: 1.6rem;
+}
+
+.btn-checkout {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 5.2rem;
+  background: #000;
+  color: #fff;
+  font-size: 1.4rem;
+  line-height: 1.6rem;
+  text-decoration: none;
+  transition: opacity 0.2s;
+}
+
+.btn-checkout:hover {
+  opacity: 0.85;
+}
+
+.btn-checkout[aria-disabled='true'] {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+@media screen and (max-width: 749px) {
+  /* 좁은 바깥 영역이 닫기 영역임을 알 수 있도록 살짝 어둡게 */
+  .cart-popup-overlay {
+    background: rgba(0, 0, 0, 0.2);
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+
+  .cart-popup.active .cart-popup-overlay {
+    opacity: 1;
+  }
+}
+
+@media screen and (max-width: 407px) {
+  .cart-popup-item {
+    grid-template-columns: 8.8rem minmax(0, 1fr);
+    column-gap: 1.6rem;
+  }
+
+  .cart-popup-item-image {
+    width: 8.8rem;
+    height: 10.9rem;
+  }
+
+  .cart-popup-item-details {
+    min-height: 10.9rem;
+  }
+}

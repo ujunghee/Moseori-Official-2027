@@ -2,15 +2,20 @@
    .header__heading-logo.custom-svg-logo {
     color: #000000;
    }
-   .header {
+   .header,
+   .header.page-width,
+   .header:not(.drawer-menu).page-width {
       font-family: Times New Roman, Times, serif;
       position: relative;
       width:100%;
+      max-width: 100%;
       display: flex;
       justify-content: space-between;
       transition: .3s;
-      align-items: center;
-      height:6rem;
+      align-items: flex-start;
+      height: auto;
+      padding: 24px;
+      box-sizing: border-box;
     }
     #shopify-section-custom-menu {
       font-family: Times New Roman, Times, serif;
@@ -24,13 +29,14 @@
       -webkit-backdrop-filter :blur(24px);
     }
     .menu-open {
-      height:100%;
+      height: auto;
       background:inherit;
       border:none;
       color:black;
       cursor:pointer;
       display:none;
-      font-size:14px;
+      font-size:16px;
+      line-height: 18px;
       font-family: Times New Roman, Times, serif;
       padding:0;
     }
@@ -40,22 +46,43 @@
       top: 0;
       width: 100%;
       z-index: 5 !important; /* 메뉴 배경색 지정 */
+      pointer-events: none;
+    }
+    .header-wrapper,
+    .header {
+      pointer-events: none;
+    }
+    .header a,
+    .header button,
+    .nav-menu,
+    .header-cart,
+    .menu-open,
+    .header__heading-link {
+      pointer-events: auto;
     }
     .header__heading-link {
       position: absolute;
       left: 50%;
-      top:50%;
-      transform: translate(-50%, -50%);
-      padding: .75rem;
+      top: 24px;
+      transform: translateX(-50%);
+      padding: 0;
       text-decoration: none;
       word-break: break-word;
     }
-    .template-index .header__heading-link {
+    .header__heading-logo--light {
       display: none;
     }
+    @media screen and (min-width: 769px) {
+      .header--index .header__heading-link {
+        display: none;
+      }
+    }
     @media screen and (max-width: 768px) {
-      .template-index .header__heading-link {
-        display: block;
+      .header--index .header__heading-logo--dark {
+        display: none;
+      }
+      .header--index .header__heading-logo--light {
+        display: inline;
       }
     }
   
@@ -70,10 +97,12 @@
       opacity: 0;
       display:none;
     }
-    .nav-menu {
-      position: absolute;
-      display:block;
-      top: 25%;
+    .nav-menu,
+    .nav-menu-mb {
+      position: relative;
+      display: flex;
+      top: 0;
+      line-height: 18px;
     }
     
     .nav-menu ul,
@@ -81,38 +110,51 @@
       list-style: none;
       padding: 0;
       margin: 0;
-      font-size: 12px;
+      font-size: 16px;
     }
     
     .nav-menu > ul,
     .nav-menu-mb > ul{
-      display: inline-flex;
+      display: flex;
       flex-direction: column;
-      gap: .2rem;
+      gap: 8px;
     }
     
     .nav-menu a { 
       text-decoration: none;
-      color: var(--main-color-black);
-      font-weight: 500;
+      color: #1e1e1e;
+      font-weight: 400;
       font-family: "Times New Roman", Times, serif;
-      font-size: 14px;
-      transition: .3s;
+      font-size: 16px;
+      line-height: 18px;
+      transition: color .3s;
       display: block;
-      padding: 1px 6px;
+      padding: 0;
     }
     .nav-menu-mb a {
       text-decoration: none;
       color: white;
-      font-weight: 500;
+      font-weight: 400;
       font-family: "Times New Roman", Times, serif;
-      font-size: 14px;
+      font-size: 16px;
+      line-height: 18px;
       display: block;
-      padding: 1px 6px;
+      padding: 0;
     }
-    .nav-menu a:hover {
-      background: black;
-      color: white;
+    .nav-menu.is-filtered > ul > li > a:not(.is-active) {
+      color: #757575;
+    }
+    .nav-menu-mb.is-filtered > ul > li > a:not(.is-active) {
+      color: #aeaeb2;
+    }
+    .nav-menu a:hover,
+    .nav-menu a.is-active {
+      color: #1e1e1e;
+      background: none;
+    }
+    .nav-menu-mb a:hover,
+    .nav-menu-mb a.is-active {
+      color: #fff;
     }
     
     /* 아코디언 메뉴 스타일 */
@@ -126,31 +168,93 @@
       position: relative;
       cursor: pointer;
     }
+    /* 여백을 포함한 실제 높이만큼 펼침 */
+    .nav-menu .submenu-wrap,
+    .nav-menu-mb .submenu-wrap {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      visibility: hidden;
+      transition: grid-template-rows .45s cubic-bezier(0.3, 0.5, 0.3, 1), opacity .3s ease, visibility 0s linear .45s;
+    }
+
+    .nav-menu .has-submenu.open .submenu-wrap,
+    .nav-menu-mb .has-submenu.open .submenu-wrap {
+      grid-template-rows: 1fr;
+      opacity: 1;
+      visibility: visible;
+      transition: grid-template-rows .45s cubic-bezier(0.3, 0.5, 0.3, 1), opacity .35s ease, visibility 0s;
+    }
+
     .nav-menu .submenu,
     .nav-menu-mb .submenu {
-      max-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-height: 0;
       overflow: hidden;
-      transition: max-height .8s cubic-bezier(0.53, 0.01, 0.09, 0.99) 0s;
+      padding: 0 8px;
     }
-    
-    .nav-menu .has-submenu.open .submenu,
-    .nav-menu-mb .has-submenu.open .submenu{
-      max-height: 300px; /* 카테고리 수에 따라 조정 */
+
+    .nav-menu .submenu > li,
+    .nav-menu-mb .submenu > li {
+      flex: none;
+    }
+
+    .nav-menu .submenu > li:first-child,
+    .nav-menu-mb .submenu > li:first-child {
+      padding-top: 11px;
+    }
+
+    .nav-menu .submenu > li:last-child,
+    .nav-menu-mb .submenu > li:last-child {
+      padding-bottom: 8px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .nav-menu .has-submenu .submenu-wrap,
+      .nav-menu-mb .has-submenu .submenu-wrap {
+        transition: none;
+      }
     }
     
     .nav-menu .submenu a,
     .nav-menu-mb .submenu a{
-      padding-left: 20px;
+      padding-left: 0;
+      font-size: 14px;
+      line-height: 16px;
+    }
+    .nav-menu .submenu a {
+      color: #757575;
+    }
+    .nav-menu .submenu a.is-active,
+    .nav-menu .submenu a:hover {
+      color: #1e1e1e;
+    }
+    .nav-menu-mb .submenu a {
+      color: #aeaeb2;
+    }
+    .nav-menu-mb .submenu a.is-active,
+    .nav-menu-mb .submenu a:hover {
+      color: #fff;
     }
     
     /* 장바구니 스타일 */
     .header-cart {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       margin-left: auto;
-      color: black;
-      font-size: 14px;
-      height: 100%;
+      color: #1d1d1d;
+      font-size: 16px;
+      line-height: 18px;
+      height: auto;
+    }
+    .header-cart a,
+    .header-cart a p,
+    .cart-count {
+      font-size: 16px;
+      line-height: 18px;
+      margin: 0;
     }
     .header-cart a {
       text-decoration: none;
@@ -160,18 +264,22 @@
       display:flex;
     }
     .cart-count {
-      color: black;
-      font-size: 14px;
+      color: #1d1d1d;
+      font-size: 16px;
+      line-height: 18px;
     }
     
     @media (max-width: 1020px) {
-      .header {
+      .header,
+      .header.page-width,
+      .header:not(.drawer-menu).page-width {
         align-items: flex-start;
-        padding:10px 2rem 10px 2rem;
-        justify-content: center;
+        padding: 24px;
+        justify-content: space-between;
       }
       .header__heading-link {
         display:inline-block;
+        top: 24px;
       }
       .custom-menu-section {
         z-index:3;
@@ -187,10 +295,10 @@
       }
       .nav-menu > ul {
         flex-direction: column;
-        gap: 0;
+        gap: 8px;
       }
       .nav-menu-mb {
-        display:block;
+        display:flex;
         padding: 6rem 2rem 0;
       }
     }
@@ -209,28 +317,24 @@
   {% endif %}
   class="header-wrapper color-{{ section.settings.color_scheme }} gradient{% if section.settings.show_line_separator %} header-wrapper--border-bottom{% endif %}"
 >
-<header class="header page-width">
-  {%- if request.page_type == 'index' -%}
-  {%- endif -%}
+<header class="header page-width{% if template == 'index' %} header--index{% endif %}">
   <a href="{{ routes.root_url }}" class="header__heading-link link link--text focus-inset">
     {%- if settings.logo != blank -%}
       <div class="header__heading-logo-wrapper">
         {%- assign logo_alt = settings.logo.alt | default: shop.name | escape -%}
-       {% if template == 'index' %}
-        <img src="{{ 'moseori_logo_w.svg' | asset_url }}" 
+        <img src="{{ 'moseori_logo.svg' | asset_url }}"
              id="header-logo"
-             class="header__heading-logo"
-             width="{{ settings.logo_width }}" 
+             class="header__heading-logo header__heading-logo--dark"
+             width="{{ settings.logo_width }}"
              alt="{{ logo_alt }}"
              loading="lazy">
-      {% else %}
-        <img src="{{ 'moseori_logo.svg' | asset_url }}" 
-             id="header-logo"
-             class="header__heading-logo"
-             width="{{ settings.logo_width }}" 
-             alt="{{ logo_alt }}"
-             loading="lazy">
-      {% endif %}
+        {%- if template == 'index' -%}
+          <img src="{{ 'moseori_logo_w.svg' | asset_url }}"
+               class="header__heading-logo header__heading-logo--light"
+               width="{{ settings.logo_width }}"
+               alt=""
+               loading="lazy">
+        {%- endif -%}
         <span class="blind">모서리 로고</span>
       </div>
     {%- else -%}
@@ -240,28 +344,7 @@
   {%- if request.page_type == 'index' -%}
   {%- endif -%}
   <button class="menu-open" type="button">menu</button> 
-  <div class="nav-menu">
-    <ul>
-      <!-- <li><a href="{{ routes.root_url }}">Home</a></li> -->
-      <li class="has-submenu">
-        <a class="open">House</a>
-        <ul class="submenu">
-          <!-- 판매될 제품 카테고리 -->
-            <li><a href="/collections/All">All</a></li>
-            <li><a href="/collections/Tops">Tops</a></li>
-            <li><a href="/collections/Bags">Bags</a></li>
-            <li><a href="/collections/Hats">Hats</a></li>
-            <li><a href="/collections/Accessories">Accessories</a></li>
-        </ul>
-      </li>
-      {%- comment -%}
-      <li><a href="/pages/collections">Collections</a></li>
-      {%- endcomment -%}
-      <!-- 그 외에 카테고리 -->
-      <li><a href="/pages/about">About</a></li>
-      <li><a href="/pages/contact">Contact</a></li>
-    </ul>
-  </div>
+  {% render 'site-nav', menu_class: 'nav-menu' %}
 
   <div class="header-cart">
     <a href="javascript:void(0);" class="cart-icon" onclick="openCartPopup(); return false;"> 
@@ -315,23 +398,78 @@
     }
     
     initAccordionMenu() {
-      const submenuToggles = document.querySelectorAll('.has-submenu > a.open');
-      
+      const submenuToggles = document.querySelectorAll('.nav-submenu-toggle');
+
+      const restorePageActive = (nav) => {
+        const houseToggle = nav.querySelector('.nav-submenu-toggle');
+        const isHousePage = nav.getAttribute('data-house-page') === 'true';
+        const path = window.location.pathname;
+
+        nav.querySelectorAll(':scope > ul > li > a').forEach((link) => link.classList.remove('is-active'));
+
+        if (isHousePage) {
+          nav.classList.add('is-filtered');
+          if (houseToggle) houseToggle.classList.add('is-active');
+          return;
+        }
+
+        if (path.indexOf('/pages/about') !== -1) {
+          nav.classList.add('is-filtered');
+          const aboutLink = nav.querySelector('a[href="/pages/about"]');
+          if (aboutLink) aboutLink.classList.add('is-active');
+          return;
+        }
+
+        if (path.indexOf('/pages/contact') !== -1) {
+          nav.classList.add('is-filtered');
+          const contactLink = nav.querySelector('a[href="/pages/contact"]');
+          if (contactLink) contactLink.classList.add('is-active');
+          return;
+        }
+
+        nav.classList.remove('is-filtered');
+      };
+
+      const setHouseState = (nav, isOpen) => {
+        const houseItem = nav.querySelector('.has-submenu');
+        const houseToggle = nav.querySelector('.nav-submenu-toggle');
+        const isHousePage = nav.getAttribute('data-house-page') === 'true';
+
+        if (!houseItem || !houseToggle) return;
+
+        houseItem.classList.toggle('open', isOpen);
+        houseToggle.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+
+        if (isOpen) {
+          nav.classList.add('is-filtered');
+          nav.querySelectorAll(':scope > ul > li > a').forEach((link) => link.classList.remove('is-active'));
+          houseToggle.classList.add('is-active');
+          return;
+        }
+
+        if (isHousePage) {
+          restorePageActive(nav);
+          return;
+        }
+
+        restorePageActive(nav);
+      };
+
       submenuToggles.forEach(toggle => {
         toggle.addEventListener('click', function(e) {
           e.preventDefault();
+          const nav = this.closest('.nav-menu, .nav-menu-mb');
           const parent = this.parentElement;
-          
-          // 다른 열린 메뉴 닫기 (선택적)
-          const openMenus = document.querySelectorAll('.has-submenu.open');
-          openMenus.forEach(menu => {
+          const willOpen = !parent.classList.contains('open');
+
+          document.querySelectorAll('.has-submenu.open').forEach(menu => {
             if (menu !== parent) {
-              menu.classList.remove('open');
+              const otherNav = menu.closest('.nav-menu, .nav-menu-mb');
+              if (otherNav) setHouseState(otherNav, false);
             }
           });
-          
-          // 클릭한 메뉴 토글
-          parent.classList.toggle('open');
+
+          if (nav) setHouseState(nav, willOpen);
         });
       });
     }

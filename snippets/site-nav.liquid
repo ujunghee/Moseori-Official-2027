@@ -1,0 +1,101 @@
+{% comment %}
+  Desktop/mobile shared site navigation.
+  Accepts:
+  - menu_class: {String} nav wrapper class
+{% endcomment %}
+{%- liquid
+  assign nav_class = menu_class | default: 'nav-menu'
+  assign current_handle = collection.handle | default: ''
+  assign is_house_page = false
+  assign is_about_page = false
+  assign is_contact_page = false
+
+  if request.page_type == 'collection' or request.page_type == 'product' or request.page_type == 'list-collections'
+    assign is_house_page = true
+  endif
+
+  if request.page_type == 'product' and current_handle == blank
+    assign specific_handles = 'outer,bottoms,bags,hats,accessories' | split: ','
+    for product_collection in product.collections
+      if specific_handles contains product_collection.handle
+        assign current_handle = product_collection.handle
+        break
+      endif
+    endfor
+    if current_handle == blank
+      assign current_handle = 'all'
+    endif
+  endif
+
+  if request.page_type == 'page' and page.handle == 'about'
+    assign is_about_page = true
+  endif
+
+  if request.page_type == 'page' and page.handle == 'contact'
+    assign is_contact_page = true
+  endif
+
+  assign nav_filtered = false
+  if is_house_page or is_about_page or is_contact_page
+    assign nav_filtered = true
+  endif
+-%}
+
+<div class="{{ nav_class }}{% if nav_filtered %} is-filtered{% endif %}" data-house-page="{% if is_house_page %}true{% else %}false{% endif %}">
+  <ul>
+    <li class="has-submenu{% if is_house_page %} open{% endif %}">
+      <a
+        class="nav-submenu-toggle{% if is_house_page %} is-active{% endif %}"
+        href="#"
+        role="button"
+        aria-expanded="{% if is_house_page %}true{% else %}false{% endif %}"
+      >House</a>
+      <div class="submenu-wrap">
+      <ul class="submenu">
+        <li>
+          <a
+            href="{{ routes.all_products_collection_url }}"
+            class="{% if current_handle == 'all' %}is-active{% endif %}"
+          >All</a>
+        </li>
+        <li>
+          <a
+            href="/collections/outer"
+            class="{% if current_handle == 'outer' %}is-active{% endif %}"
+          >Outer</a>
+        </li>
+        <li>
+          <a
+            href="/collections/bottoms"
+            class="{% if current_handle == 'bottoms' %}is-active{% endif %}"
+          >Bottom</a>
+        </li>
+        <li>
+          <a
+            href="/collections/bags"
+            class="{% if current_handle == 'bags' %}is-active{% endif %}"
+          >Bag</a>
+        </li>
+        <li>
+          <a
+            href="/collections/hats"
+            class="{% if current_handle == 'hats' %}is-active{% endif %}"
+          >Hat</a>
+        </li>
+        <li>
+          <a
+            href="/collections/accessories"
+            class="{% if current_handle == 'accessories' %}is-active{% endif %}"
+          >Accessories</a>
+        </li>
+      </ul>
+      </div>
+    </li>
+    <li>
+      <a href="/pages/about" class="{% if is_about_page %}is-active{% endif %}">About</a>
+    </li>
+    <li>
+      <a href="/pages/contact" class="{% if is_contact_page %}is-active{% endif %}">Contact</a>
+    </li>
+  </ul>
+</div>
