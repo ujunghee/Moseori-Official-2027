@@ -1,10 +1,4 @@
 {% comment %}theme-check-disable UndefinedObject{% endcomment %}
-{{ 'section-footer.css' | asset_url | stylesheet_tag }}
-{{ 'component-newsletter.css' | asset_url | stylesheet_tag }}
-{{ 'component-list-menu.css' | asset_url | stylesheet_tag }}
-{{ 'component-list-payment.css' | asset_url | stylesheet_tag }}
-{{ 'component-list-social.css' | asset_url | stylesheet_tag }}
-
 {%- style -%}
   .footer {
    margin-top: 0px;
@@ -81,55 +75,22 @@
       color:white;
     }
   }
+    {% if template contains 'page.about' or template contains 'page.contact' or template contains 'page.policy' %}
+      .shopify-section-group-footer-group {
+        height: auto;
+        width: 100%;
+      }
+      .footer div small,
+      .terms__conditions a {
+        color: black;
+      }
+    {% else %}
+      .shopify-section-group-footer-group {
+        display: none;
+      }
+    {% endif %}
 {%- endstyle -%}
- {% if template == 'index' %}
-    <style>
-      .shopify-section-group-footer-group {
-        height: auto;
-        position: fixed;
-        bottom: 0;
-        width: 100%;
-      }
-    </style>
-  {% else %}
-    <style>
-      .shopify-section-group-footer-group {
-        height: auto;
-       grid-area: 4;
-      }
-    </style>
-  {% endif %}
 <footer class="footer">
-    {% if template == 'index'%}
-    <style>
-      .shopify-section-group-footer-group {
-        display:none;
-      }
-    </style>
-  {% elsif template contains 'page.about' or template contains 'page.contact' or template contains 'page.policy' %}
-    <style>
-      .shopify-section-group-footer-group {
-        height: auto;
-        width: 100%;
-      }
-      .footer div small,
-      .terms__conditions a {
-        color:black
-      }
-    </style>
-  {% else %}
-    <style>
-      .shopify-section-group-footer-group {
-        height: auto;
-        width: 100%;
-        display:none;
-      }
-      .footer div small,
-      .terms__conditions a {
-        color:black
-      }
-    </style>
-  {% endif %}
   {%- liquid
     assign has_social_icons = true
     if settings.social_facebook_link == blank and settings.social_instagram_link == blank and settings.social_youtube_link == blank and settings.social_tiktok_link == blank and settings.social_twitter_link == blank and settings.social_pinterest_link == blank and settings.social_snapchat_link == blank and settings.social_tumblr_link == blank and settings.social_vimeo_link == blank

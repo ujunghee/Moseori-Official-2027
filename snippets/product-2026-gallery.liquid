@@ -161,38 +161,3 @@
   }
 })();
 </script>
-{% comment %}
-
-This file has been rewritten to preserve the original behavior.
-
----
-Changes:
-- from: "{% render 'product-thumbnail',\r\n                media: media,\r\n                media_count:
-    product.media.size,\r\n                position: forloop.index,\r\n                desktop_layout:
-    'stacked',\r\n                mobile_layout: 'show',\r\n                loop:
-    section.settings.enable_video_looping,\r\n                modal_id: section.id,\r\n
-    \               section: section,\r\n                xr_button: false,\r\n                media_width:
-    1.0,\r\n                media_fit: section.settings.media_fit,\r\n                constrain_to_viewport:
-    section.settings.constrain_to_viewport,\r\n                lazy_load: forloop.index
-    > 1\r\n              %}"
-  to: "{% render 'product-thumbnail', media: media, media_count: product.media.size,
-    position: forloop.index, desktop_layout: 'stacked', mobile_layout: 'show', loop:
-    section.settings.enable_video_looping, modal_id: section.id, section: section,
-    xr_button: false, media_width: 1.0, media_fit: section.settings.media_fit, constrain_to_viewport:
-    section.settings.constrain_to_viewport, lazy_load: forloop.index %}"
-  position: 2209..2612
-- from: "{% render 'product-thumbnail',\r\n                media: media,\r\n                media_count:
-    product.media.size,\r\n                position: forloop.index,\r\n                desktop_layout:
-    'stacked',\r\n                mobile_layout: 'show',\r\n                loop:
-    section.settings.enable_video_looping,\r\n                modal_id: section.id,\r\n
-    \               section: section,\r\n                xr_button: true,\r\n                media_width:
-    1.0,\r\n                media_fit: section.settings.media_fit,\r\n                constrain_to_viewport:
-    section.settings.constrain_to_viewport,\r\n                lazy_load: forloop.index
-    > 1\r\n              %}"
-  to: "{% render 'product-thumbnail', media: media, media_count: product.media.size,
-    position: forloop.index, desktop_layout: 'stacked', mobile_layout: 'show', loop:
-    section.settings.enable_video_looping, modal_id: section.id, section: section,
-    xr_button: true, media_width: 1.0, media_fit: section.settings.media_fit, constrain_to_viewport:
-    section.settings.constrain_to_viewport, lazy_load: forloop.index %}"
-  position: 2654..3056
-{% endcomment %}
