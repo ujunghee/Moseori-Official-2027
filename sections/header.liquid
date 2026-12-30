@@ -413,6 +413,13 @@
           return;
         }
 
+        if (nav.getAttribute('data-project-page') === 'true') {
+          nav.classList.add('is-filtered');
+          const projectLink = nav.querySelector('[data-nav-project]');
+          if (projectLink) projectLink.classList.add('is-active');
+          return;
+        }
+
         if (path.indexOf('/pages/about') !== -1) {
           nav.classList.add('is-filtered');
           const aboutLink = nav.querySelector('a[href="/pages/about"]');

@@ -35,13 +35,21 @@
     assign is_contact_page = true
   endif
 
+  assign is_project_page = false
+  if request.page_type == 'page' and template.suffix == 'project'
+    assign is_project_page = true
+    assign is_about_page = false
+    assign is_contact_page = false
+  endif
+
   assign nav_filtered = false
-  if is_house_page or is_about_page or is_contact_page
+  if is_house_page or is_about_page or is_contact_page or is_project_page
     assign nav_filtered = true
   endif
 -%}
+{%- capture project_url -%}{%- render 'project-url' -%}{%- endcapture -%}
 
-<div class="{{ nav_class }}{% if nav_filtered %} is-filtered{% endif %}" data-house-page="{% if is_house_page %}true{% else %}false{% endif %}">
+<div class="{{ nav_class }}{% if nav_filtered %} is-filtered{% endif %}" data-house-page="{% if is_house_page %}true{% else %}false{% endif %}"{% if is_project_page %} data-project-page="true"{% endif %}>
   <ul>
     <li class="has-submenu{% if is_house_page %} open{% endif %}">
       <a
@@ -96,6 +104,9 @@
     </li>
     <li>
       <a href="/pages/contact" class="{% if is_contact_page %}is-active{% endif %}">Contact</a>
+    </li>
+    <li>
+      <a href="{{ project_url | strip | escape }}" data-nav-project class="{% if is_project_page %}is-active{% endif %}">Project</a>
     </li>
   </ul>
 </div>

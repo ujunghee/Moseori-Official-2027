@@ -1,0 +1,14 @@
+{%- comment -%}
+  Project 페이지 주소.
+  관리자에서 project 페이지가 숨김 상태면 공개된 about 주소에 템플릿만 빌려서 띄운다.
+  공개되면 자동으로 /pages/project 를 사용한다.
+{%- endcomment -%}
+{%- liquid
+  assign project_page = pages['project']
+  if project_page != blank and project_page.url != blank
+    echo project_page.url
+  else
+    echo '/pages/about'
+  endif
+  echo '?view=project'
+-%}

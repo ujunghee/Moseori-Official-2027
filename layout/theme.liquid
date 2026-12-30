@@ -22,6 +22,8 @@
         moseori | {{ collection.title }}
       {% elsif template == 'product' %}
         moseori | {{ product.title }}
+      {% elsif template == 'page.project' %}
+        moseori | Project
       {% elsif template == 'page' %}
         moseori | {{ page.title }}
       {% else %}

@@ -1,0 +1,221 @@
+{% comment %}
+  Project: 다이어리 한 면에 프로젝트 하나. 책장을 넘기고, 카드를 누르면 상세로 이동한다.
+{% endcomment %}
+{{ 'project-diary.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'page-flip.js' | asset_url }}" defer="defer"></script>
+<script src="{{ 'project-diary.js' | asset_url }}" defer="defer"></script>
+
+{%- capture project_url -%}{%- render 'project-url' -%}{%- endcapture -%}
+{%- liquid
+  assign project_url = project_url | strip
+  assign diary = section.settings.diary_image
+  assign count = section.blocks.size
+  assign odd = count | modulo: 2
+
+  if diary != blank
+    assign diary_src = diary | image_url: width: 2400
+    assign src_w = diary.width
+    assign src_h = diary.height
+    assign crop_x = 0
+    assign crop_y = 0
+    assign crop_w = src_w
+    assign crop_h = src_h
+    assign paper_x = src_w | times: section.settings.inset_x | divided_by: 100.0
+    assign paper_y = src_h | times: section.settings.inset_y | divided_by: 100.0
+    assign paper_w = src_w | minus: paper_x | minus: paper_x
+    assign paper_h = src_h | minus: paper_y | minus: paper_y
+  else
+    comment
+      assets/diary.png (4139 x 3366) 기준 좌표.
+      crop: 투명 여백을 뺀 책 영역, paper: 넘어가는 안쪽 종이 영역
+    endcomment
+    assign diary_src = 'diary.png' | asset_url | append: '&width=2800'
+    assign src_w = 4139
+    assign src_h = 3366
+    assign crop_x = 631
+    assign crop_y = 600
+    assign crop_w = 2860
+    assign crop_h = 2210
+    assign paper_x = 786
+    assign paper_y = 685
+    assign paper_w = 2550
+    assign paper_h = 1845
+  endif
+
+  assign page_w = paper_w | divided_by: 2.0
+  assign span_x = src_w | minus: page_w
+  assign span_y = src_h | minus: paper_h
+  assign bg_left = paper_x | times: 100.0 | divided_by: span_x
+  assign bg_right = paper_x | plus: page_w | times: 100.0 | divided_by: span_x
+  assign bg_y = 0
+  if span_y > 0
+    assign bg_y = paper_y | times: 100.0 | divided_by: span_y
+  endif
+-%}
+
+<project-diary
+  class="project"
+  id="Project-{{ section.id }}"
+  style="
+    --diary-ratio: {{ crop_w | times: 1.0 | divided_by: crop_h }};
+    --page-ratio: {{ page_w | divided_by: paper_h }};
+    --bg-left: {{ 0 | minus: crop_x | times: 100.0 | divided_by: crop_w }}%;
+    --bg-top: {{ 0 | minus: crop_y | times: 100.0 | divided_by: crop_h }}%;
+    --bg-w: {{ src_w | times: 100.0 | divided_by: crop_w }}%;
+    --bg-h: {{ src_h | times: 100.0 | divided_by: crop_h }}%;
+    --paper-left: {{ paper_x | minus: crop_x | times: 100.0 | divided_by: crop_w }}%;
+    --paper-top: {{ paper_y | minus: crop_y | times: 100.0 | divided_by: crop_h }}%;
+    --paper-w: {{ paper_w | times: 100.0 | divided_by: crop_w }}%;
+    --paper-h: {{ paper_h | times: 100.0 | divided_by: crop_h }}%;
+    --paper-image: url('{{ diary_src }}');
+    --paper-bg-w: {{ src_w | times: 100.0 | divided_by: page_w }}%;
+    --paper-bg-h: {{ src_h | times: 100.0 | divided_by: paper_h }}%;
+    --paper-bg-left: {{ bg_left }}%;
+    --paper-bg-right: {{ bg_right }}%;
+    --paper-bg-y: {{ bg_y }}%;
+  "
+>
+  <section class="project-list" data-project-list aria-label="Project">
+    <h1 class="visually-hidden">Project</h1>
+    <div class="diary{% if diary == blank %} diary--default{% endif %}" data-diary>
+      <img class="diary__bg" src="{{ diary_src }}" width="{{ src_w }}" height="{{ src_h }}" alt="" draggable="false">
+      <div class="diary__paper" data-diary-paper>
+        <div class="diary__book" data-diary-book>
+          {%- for block in section.blocks -%}
+            {%- liquid
+              assign slug = block.settings.title | handleize
+              if slug == blank
+                assign slug = 'project-' | append: forloop.index
+              endif
+              assign side = forloop.index | modulo: 2
+              assign href = block.settings.link
+              if href == blank
+                assign href = project_url | append: '&project=' | append: slug
+              endif
+            -%}
+            <div
+              class="diary-page diary-page--{% if side == 1 %}left{% else %}right{% endif %}"
+              data-diary-page
+              data-slug="{{ slug }}"
+              data-block-id="{{ block.id }}" 
+              {{ block.shopify_attributes }}
+            >
+              <a class="diary-card" href="{{ href | escape }}" draggable="false"{% if block.settings.link == blank %} data-project-link="{{ slug }}"{% endif %}>
+                <span class="diary-card__media">
+                  {%- if block.settings.cover != blank -%}
+                    {{ block.settings.cover | image_url: width: 600 | image_tag: alt: '', loading: 'eager', draggable: 'false' }}
+                  {%- else -%}
+                    {{ 'lifestyle-1' | placeholder_svg_tag: 'placeholder-svg' }}
+                  {%- endif -%}
+                </span>
+                <span class="diary-card__title">{{ block.settings.title | escape }}</span>
+              </a>
+            </div>
+          {%- endfor -%}
+          {%- if odd == 1 -%}
+            <div class="diary-page diary-page--right" data-diary-page data-blank >
+              <span hidden></span>
+            </div>
+          {%- endif -%}
+        </div>
+      </div>
+    </div>
+
+    <div class="diary-nav" data-diary-nav hidden>
+      <button type="button" class="diary-nav__btn" data-diary-prev aria-label="Previous page">prev</button>
+      <span class="diary-nav__count" data-diary-count aria-live="polite"></span>
+      <button type="button" class="diary-nav__btn" data-diary-next aria-label="Next page">next</button>
+    </div>
+  </section>
+
+  {%- for block in section.blocks -%}
+    {%- liquid
+      assign slug = block.settings.title | handleize
+      if slug == blank
+        assign slug = 'project-' | append: forloop.index
+      endif
+    -%}
+    <article class="project-detail" data-project-detail="{{ slug }}" data-title="{{ block.settings.title | escape }}" data-index="{{ forloop.index0 }}" hidden>
+      <h1 class="project-detail__title">{{ block.settings.title | escape }}</h1>
+      {%- if block.settings.description != blank -%}
+        <div class="project-detail__text">{{ block.settings.description }}</div>
+      {%- endif -%}
+      <div class="project-detail__images">
+        {%- assign has_image = false -%}
+        {%- for i in (1..6) -%}
+          {%- assign key = 'image_' | append: i -%}
+          {%- assign img = block.settings[key] -%}
+          {%- if img != blank -%}
+            {%- assign has_image = true -%}
+            {{ img | image_url: width: 1600 | image_tag: class: 'project-detail__image', loading: 'lazy', alt: block.settings.title, widths: '600, 800, 1200, 1600', sizes: '(min-width: 840px) 800px, 100vw' }}
+          {%- endif -%}
+        {%- endfor -%}
+        {%- unless has_image -%}
+          {%- if block.settings.cover != blank -%}
+            {{ block.settings.cover | image_url: width: 1600 | image_tag: class: 'project-detail__image', loading: 'lazy', alt: block.settings.title }}
+          {%- else -%}
+            {{ 'lifestyle-1' | placeholder_svg_tag: 'project-detail__image placeholder-svg' }}
+          {%- endif -%}
+        {%- endunless -%}
+      </div>
+      <a class="project-detail__back" href="{{ project_url | escape }}" data-project-back>back to list</a>
+    </article>
+  {%- endfor -%}
+</project-diary>
+
+{% schema %}
+{
+  "name": "Project 다이어리",
+  "tag": "div",
+  "class": "project-section",
+  "settings": [
+    {
+      "type": "image_picker",
+      "id": "diary_image",
+      "label": "펼친 다이어리 이미지 (PNG)",
+      "info": "펼친 두 면이 한 장에 담긴 이미지. 비워 두면 기본 다이어리(diary.png)가 표시됩니다."
+    },
+    {
+      "type": "range",
+      "id": "inset_x",
+      "min": 0,
+      "max": 20,
+      "step": 0.5,
+      "unit": "%",
+      "label": "넘어가는 종이 좌우 여백",
+      "info": "위에서 다른 이미지를 골랐을 때만 적용됩니다.",
+      "default": 0
+    },
+    {
+      "type": "range",
+      "id": "inset_y",
+      "min": 0,
+      "max": 20,
+      "step": 0.5,
+      "unit": "%",
+      "label": "넘어가는 종이 상하 여백",
+      "default": 0
+    }
+  ],
+  "blocks": [
+    {
+      "type": "project",
+      "name": "프로젝트",
+      "settings": [
+        { "type": "text", "id": "title", "label": "제목", "default": "project" },
+        { "type": "image_picker", "id": "cover", "label": "표지 이미지" },
+        { "type": "url", "id": "link", "label": "다른 주소로 연결 (선택)", "info": "비워 두면 아래 내용으로 만든 상세 화면이 열립니다." },
+        { "type": "header", "content": "상세 화면" },
+        { "type": "richtext", "id": "description", "label": "설명" },
+        { "type": "image_picker", "id": "image_1", "label": "이미지 1" },
+        { "type": "image_picker", "id": "image_2", "label": "이미지 2" },
+        { "type": "image_picker", "id": "image_3", "label": "이미지 3" },
+        { "type": "image_picker", "id": "image_4", "label": "이미지 4" },
+        { "type": "image_picker", "id": "image_5", "label": "이미지 5" },
+        { "type": "image_picker", "id": "image_6", "label": "이미지 6" }
+      ]
+    }
+  ],
+  "presets": [{ "name": "Project 다이어리" }]
+}
+{% endschema %}

@@ -1,0 +1,58 @@
+{
+    "sections":  {
+                     "main":  {
+                                  "type":  "project-diary",
+                                  "blocks":  {
+                                                 "project_01":  {
+                                                                    "type":  "project",
+                                                                    "settings":  {
+                                                                                     "title":  "project-01",
+                                                                                     "cover":  "shopify://shop_images/202501_Moseori32131_highres.jpg",
+                                                                                     "image_1":  "shopify://shop_images/202501_Moseori32108_highres.jpg",
+                                                                                     "image_2":  "shopify://shop_images/202501_Moseori31975_highres.jpg"
+                                                                                 }
+                                                                },
+                                                 "project_02":  {
+                                                                    "type":  "project",
+                                                                    "settings":  {
+                                                                                     "title":  "project-02",
+                                                                                     "cover":  "shopify://shop_images/202501_Moseori32036_highres.jpg",
+                                                                                     "image_1":  "shopify://shop_images/202501_Moseori32249_highres.jpg",
+                                                                                     "image_2":  "shopify://shop_images/202501_Moseori32272_highres.jpg"
+                                                                                 }
+                                                                },
+                                                 "project_03":  {
+                                                                    "type":  "project",
+                                                                    "settings":  {
+                                                                                     "title":  "project-03",
+                                                                                     "cover":  "shopify://shop_images/202501_Moseori32397_highres.jpg",
+                                                                                     "image_1":  "shopify://shop_images/202501_Moseori32962_highres.jpg",
+                                                                                     "image_2":  "shopify://shop_images/202501_Moseori32025_highres.jpg"
+                                                                                 }
+                                                                },
+                                                 "project_04":  {
+                                                                    "type":  "project",
+                                                                    "settings":  {
+                                                                                     "title":  "project-04",
+                                                                                     "cover":  "shopify://shop_images/202501_Moseori32137_highres.jpg",
+                                                                                     "image_1":  "shopify://shop_images/202501_Moseori32167_highres.jpg",
+                                                                                     "image_2":  "shopify://shop_images/202501_Moseori32402_highres.jpg"
+                                                                                 }
+                                                                }
+                                             },
+                                  "block_order":  [
+                                                      "project_01",
+                                                      "project_02",
+                                                      "project_03",
+                                                      "project_04"
+                                                  ],
+                                  "settings":  {
+                                                   "inset_x":  0,
+                                                   "inset_y":  0
+                                               }
+                              }
+                 },
+    "order":  [
+                  "main"
+              ]
+}
