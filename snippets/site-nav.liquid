@@ -36,7 +36,7 @@
   endif
 
   assign is_project_page = false
-  if request.page_type == 'page' and template.suffix == 'project'
+  if request.page_type == 'page' and template.suffix == 'archive'
     assign is_project_page = true
     assign is_about_page = false
     assign is_contact_page = false
@@ -106,7 +106,7 @@
       <a href="/pages/contact" class="{% if is_contact_page %}is-active{% endif %}">Contact</a>
     </li>
     <li>
-      <a href="{{ project_url | strip | escape }}" data-nav-project class="{% if is_project_page %}is-active{% endif %}">Project</a>
+      <a href="{{ project_url | strip | escape }}" data-nav-project class="{% if is_project_page %}is-active{% endif %}">Archive</a>
     </li>
   </ul>
 </div>

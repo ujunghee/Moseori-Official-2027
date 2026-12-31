@@ -7,7 +7,6 @@
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
   const lerp = (a, b, t) => a + (b - a) * t;
   const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
-  const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 
   // 새로고침해도 같은 배치가 나오도록 고정된 난수
   function seeded(seed) {
@@ -40,25 +39,25 @@
       this.labelsEl = q('[data-pg-labels]');
       this.bar = q('[data-pg-bar]');
       this.toggle = q('[data-pg-toggle]');
-      this.filterEl = q('[data-pg-filter]');
-      this.filterBtn = q('[data-pg-filter-btn]');
       this.menu = q('[data-pg-menu]');
+      this.menuBtn = q('[data-pg-menu-btn]');
       this.tip = q('[data-pg-tip]');
       this.tipMeta = q('[data-pg-tip-meta]');
       this.detail = q('[data-pg-detail]');
       this.closeBtn = q('[data-pg-close]');
+      this.progress = q('[data-pg-progress]');
       this.articles = [...this.querySelectorAll('[data-pg-article]')];
       this.baseTitle = document.title;
       this.reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
       this.fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      this.mobile = window.matchMedia('screen and (max-width: 749px)');
 
       this.tiles = [...this.querySelectorAll('[data-pg-tile]')].map((el, i) => ({
         el, i, group: el.dataset.group, project: el.dataset.project,
-        x: 0, y: 0, s: 1, o: 1, z: 0, from: null, shown: true,
+        x: 0, y: 0, s: 1, o: 1, z: 0, dim: 0, lit: 0, from: null, shown: true,
       }));
-      this.empties = [];
       this.links = [];
-      this.filter = null;
+      this.litProject = null;
       this.pickedGroup = null;
       this.hover = null;
       this.mode = this.dataset.view === 'sphere' ? 'sphere' : 'grid';
@@ -68,19 +67,17 @@
       this.spin = 0;
       this.zoom = 1;
       this.zoomTo = 1;
-      this.scatter = 0;
-      this.scatterTo = 0;
-      this.morph = 1;
+      this.panX = 0;
+      this.panTo = 0;
       this.gridScroll = window.scrollY;
       this.savedScroll = 0;
       this.current = null;
       this.touches = new Map();
 
       this.articles.forEach((a) => {
-        const hero = a.querySelector('[data-pg-hero] img');
-        if (hero) a.cover = { full: hero.getAttribute('src'), ratio: a.querySelector('.pg-hero').style.getPropertyValue('--ratio') };
-        const more = a.querySelector('[data-pg-more]');
-        if (!more.querySelector('[data-pg-more-item]')) more.hidden = true;
+        a.track = a.querySelector('[data-pg-track]');
+        a.slides = [...a.querySelectorAll('[data-pg-slide]')];
+        a.text = a.querySelector('[data-pg-text]');
       });
 
       this.tiles.forEach((t, i) => this.watchLoad(t, i));
@@ -94,8 +91,10 @@
 
     disconnectedCallback() {
       this.abort.abort();
+      this.menuWatch.disconnect();
       cancelAnimationFrame(this.raf);
       clearTimeout(this.resizeTimer);
+      clearTimeout(this.litTimer);
       this.endFlight();
       this.ready = false;
     }
@@ -109,19 +108,30 @@
         clearTimeout(this.resizeTimer);
         this.resizeTimer = setTimeout(() => this.layout(), 120);
       });
+      // 목록 너비가 나중에 바뀌어도 사진과 겹치지 않게 다시 배치한다
+      this.menuWatch = new ResizeObserver(() => {
+        if (this.sideMenu && this.menu.offsetLeft !== this.W) this.layout();
+      });
+      this.on(this.menuBtn, 'click', () => this.setMenu(!this.menuOpen));
+      this.on(document, 'click', (e) => {
+        if (!this.menuOpen || this.menu.contains(e.target) || this.menuBtn.contains(e.target)) return;
+        this.setMenu(false);
+        // 바깥을 눌러 닫을 때 뒤에 있는 사진이 열리지 않게 한다
+        if (this.stage.contains(e.target)) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, { capture: true });
+      this.menuWatch.observe(this.menu);
       this.on(window, 'scroll', () => this.wake(), { passive: true });
       this.on(window, 'popstate', () => this.route());
       this.on(window, 'keydown', (e) => this.onKey(e));
-      this.on(document, 'click', (e) => {
-        if (!this.menu.hidden && !this.filterEl.contains(e.target)) this.setMenu(false);
-      });
       this.on(document, 'shopify:block:select', (e) => {
         const t = this.tiles.find((x) => x.el.dataset.blockId === e.detail.blockId);
         if (t) this.open(this.articles[t.project], t, true);
       });
 
       this.on(this.toggle, 'click', () => this.setMode(this.mode === 'grid' ? 'sphere' : 'grid'));
-      this.on(this.filterBtn, 'click', () => this.setMenu(this.menu.hidden));
       this.on(this.closeBtn, 'click', () => this.navigate(null));
 
       this.on(this.stage, 'click', (e) => this.onStageClick(e));
@@ -133,10 +143,13 @@
       this.on(this.stage, 'wheel', (e) => this.onWheel(e), { passive: false });
       this.on(this.stage, 'dragstart', (e) => e.preventDefault());
       this.on(this.stage, 'focusin', (e) => this.onFocus(e));
-      this.on(this.detail, 'click', (e) => {
-        const item = e.target.closest('[data-pg-more-item]');
-        if (item && this.current) this.swapHero(this.current, item);
-      });
+      this.on(this.detail, 'wheel', (e) => this.onPanWheel(e), { passive: false });
+      this.on(this.detail, 'scroll', () => this.onPan(), true);
+      this.on(this.detail, 'pointerdown', (e) => this.onPanDown(e));
+      this.on(window, 'pointermove', (e) => this.onPanMove(e));
+      this.on(window, 'pointerup', () => this.onPanUp());
+      this.on(window, 'pointercancel', () => this.onPanUp());
+      this.on(this.detail, 'dragstart', (e) => e.preventDefault());
     }
 
     watchLoad(t, i) {
@@ -153,63 +166,61 @@
       }
     }
 
-    /* --- 필터 --- */
+    /* --- 오른쪽 목록: 올리면 해당 사진이 컬러로, 누르면 상세로 --- */
     buildMenu() {
-      const counts = new Map();
-      this.tiles.forEach((t) => counts.set(t.group, (counts.get(t.group) || 0) + 1));
-      this.groups = [...counts.keys()];
-      if (this.groups.length < 2) return;
-      this.filterEl.hidden = false;
-      const add = (value, label, n) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'pg-menu__item';
-        b.dataset.value = value || '';
-        b.innerHTML = '<span></span><span></span>';
-        b.children[0].textContent = label;
-        b.children[1].textContent = n;
-        b.addEventListener('click', () => {
-          this.setFilter(value);
-          this.setMenu(false);
+      this.groups = [...new Set(this.tiles.map((t) => t.group))];
+      if (!this.tiles.length) return;
+      this.menu.hidden = false;
+      this.articles.forEach((article) => {
+        const own = this.tiles.filter((t) => t.project === article.dataset.index);
+        if (!own.length) return;
+        const a = document.createElement('a');
+        a.className = 'pg-menu__item';
+        a.href = own[0].el.getAttribute('href');
+        a.textContent = article.dataset.title;
+        a.addEventListener('pointerenter', (e) => {
+          if (e.pointerType === 'mouse' && this.fine) this.setLit(article.dataset.index);
         });
-        this.menu.appendChild(b);
-      };
-      add(null, 'all projects', this.tiles.length);
-      counts.forEach((n, g) => add(g, g, n));
-      this.syncMenu();
+        a.addEventListener('pointerleave', () => {
+          // 항목 사이 틈을 지날 때 사진이 깜빡이지 않게 잠깐 기다린다
+          clearTimeout(this.litTimer);
+          this.litTimer = setTimeout(() => this.setLit(null), 120);
+        });
+        a.addEventListener('focus', () => {
+          if (a.matches(':focus-visible')) this.setLit(article.dataset.index);
+        });
+        a.addEventListener('blur', () => this.setLit(null));
+        a.addEventListener('click', (e) => {
+          if (!own[0].el.dataset.pgLink || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          // 표지가 화면 밖에 있으면 지금 보이는 사진에서 확대를 시작한다
+          const inView = own.filter((t) => t.y > 0 && t.y < this.H && t.x > 0 && t.x < this.W);
+          this.pending = this.mode === 'sphere' ? inView.sort((p, q) => q.z - p.z)[0] || own[0] : inView[0] || own[0];
+          this.byKey = e.detail === 0;
+          this.returnTo = this.sideMenu ? a : this.menuBtn;
+          this.navigate(own[0].el.dataset.pgLink);
+        });
+        this.menu.appendChild(a);
+      });
     }
 
-    syncMenu() {
-      this.filterBtn.textContent = this.filter ? `${this.filter} ×` : 'all projects';
-      this.menu.querySelectorAll('.pg-menu__item').forEach((b) => b.classList.toggle('is-active', b.dataset.value === (this.filter || '')));
-    }
-
+    // 모바일에서는 목록을 하단 버튼으로 여닫는다
     setMenu(open) {
-      this.menu.hidden = !open;
-      this.filterBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+      this.menuOpen = !!open && !this.sideMenu;
+      this.classList.toggle('is-menu-open', this.menuOpen);
+      this.menuBtn.setAttribute('aria-expanded', this.menuOpen ? 'true' : 'false');
     }
 
-    setFilter(value) {
-      if (value === this.filter) return;
-      this.snapshot();
-      this.filter = value;
-      this.pickedGroup = null;
-      this.syncMenu();
-      if (this.mode === 'grid') {
-        window.scrollTo({ top: 0, behavior: 'instant' });
-        this.gridScroll = 0;
-      }
-      this.savedScroll = 0;
-      this.morph = this.reduce ? 1 : 0;
-      this.layout();
-    }
-
-    snapshot() {
-      this.all().forEach((t) => (t.from = { x: t.x, y: t.y, s: t.s, o: t.o }));
+    setLit(project) {
+      clearTimeout(this.litTimer);
+      if (project === this.litProject) return;
+      this.litProject = project;
+      this.tiles.forEach((t) => t.el.classList.toggle('is-lit', t.project === project));
+      this.wake();
     }
 
     all() {
-      return this.tiles.concat(this.empties);
+      return this.tiles;
     }
 
     /* --- 보기 전환 --- */
@@ -235,55 +246,53 @@
       const sphere = this.mode === 'sphere';
       this.classList.toggle('is-sphere', sphere);
       this.classList.toggle('is-locked', sphere);
-      this.toggle.setAttribute('aria-label', sphere ? '그리드 보기로 전환' : '입체 보기로 전환');
-      this.toggle.title = sphere ? 'grid' : 'sphere';
+      this.toggle.textContent = sphere ? 'list' : 'map';
     }
 
     /* --- 배치 계산 --- */
     layout() {
-      const W = (this.W = this.stage.clientWidth || window.innerWidth);
+      const fullW = (this.fullW = window.innerWidth);
       const H = (this.H = this.stage.clientHeight || window.innerHeight);
-      const small = W < 750;
-      const visible = this.tiles.filter((t) => !this.filter || t.group === this.filter);
-      this.tiles.forEach((t) => (t.shown = visible.includes(t)));
+      const small = fullW < 750;
+      const visible = this.tiles;
       this.visible = visible;
 
-      // 그리드
-      const padX = W > 1020 ? 130 : 20;
-      const padTop = small ? 90 : 110;
+      // 오른쪽은 텍스트 목록 자리로 비워 두고 사진은 그 왼쪽에만 놓는다
+      const padX = fullW > 1020 ? 130 : small ? 20 : 24;
+      const padTop = small ? 90 : fullW > 1020 ? 110 : 90;
       const padBottom = small ? 140 : 110;
-      const inner = W - padX * 2;
-      const cols = clamp(Math.round(inner / (small ? 110 : 150)), 3, 12);
-      const gap = small ? 14 : clamp(inner / cols / 4, 20, 40);
+      this.sideMenu = !this.menu.hidden && !small;
+      if (this.sideMenu) this.setMenu(false);
+      let W = fullW;
+      let padR = padX;
+      if (this.sideMenu) {
+        this.menu.style.top = `${padTop}px`;
+        W = Math.round(this.menu.offsetLeft);
+        padR = fullW > 1020 ? 56 : 32;
+      } else {
+        this.menu.style.top = '';
+      }
+      this.W = W;
+      this.stage.style.right = this.sideMenu ? 'auto' : '0';
+      this.stage.style.width = this.sideMenu ? `${W}px` : '';
+      this.cx = this.sideMenu ? (padX + W - padR) / 2 : W / 2;
+
+      // 그리드: 빈칸 없이 앞에서부터 채운다
+      const inner = W - padX - padR;
+      const cols = fullW > 1020 ? 8 : clamp(Math.round(inner / (small ? 110 : 150)), small ? 2 : 3, 8);
+      const gap = small ? 10 : clamp(inner / cols / 8, 12, 24);
       const tw = (inner - gap * (cols - 1)) / cols;
       const th = tw / RATIO;
       this.tw = tw;
       this.th = th;
 
       const rand = seeded(visible.length * 31 + cols);
-      const order = this.filter ? visible.slice() : shuffle(visible.slice(), rand);
+      const order = shuffle(visible.slice(), rand);
       const n = order.length;
-      const useEmpty = this.dataset.empty === 'true' && n > 0;
-      const fitRows = Math.max(1, Math.floor((H - padTop - padBottom + gap) / (th + gap)));
-      let rows = Math.ceil(n / cols);
-      if (useEmpty) rows = Math.max(fitRows, Math.ceil((n * (this.filter ? 1 : 1.2)) / cols));
-      const total = rows * cols;
-      const slots = shuffle([...Array(total).keys()], rand);
-      const filled = new Map();
-      let chosen = useEmpty ? slots.slice(0, n).sort((a, b) => a - b) : [...Array(n).keys()];
-      if (this.filter && useEmpty) {
-        // 필터를 걸면 사진이 흩어지지 않게 가운데에 모은다
-        const top = Math.floor((rows - Math.ceil(n / cols)) / 2);
-        chosen = order.map((_, k) => {
-          const r = Math.floor(k / cols);
-          const inRow = Math.min(cols, n - r * cols);
-          return (top + r) * cols + Math.floor((cols - inRow) / 2) + (k % cols);
-        });
-      }
-      chosen.forEach((slot, k) => filled.set(slot, order[k]));
+      const rows = Math.ceil(n / cols);
 
       const gridH = rows * th + Math.max(0, rows - 1) * gap;
-      const offsetY = padTop + Math.max(0, (H - padTop - padBottom - gridH) / 2);
+      const offsetY = padTop;
       const place = (t, slot) => {
         const c = slot % cols;
         const r = Math.floor(slot / cols);
@@ -291,21 +300,7 @@
         t.gy = offsetY + r * (th + gap) + th / 2;
         t.delay = rows > 1 ? r / (rows - 1) : 0;
       };
-      filled.forEach((t, slot) => place(t, slot));
-
-      const emptySlots = useEmpty ? [...Array(total).keys()].filter((s) => !filled.has(s)) : [];
-      while (this.empties.length < emptySlots.length) {
-        const el = document.createElement('div');
-        el.className = 'pg-tile pg-tile--empty';
-        el.setAttribute('aria-hidden', 'true');
-        el.innerHTML = '<span class="pg-frame"></span>';
-        this.layer.prepend(el);
-        this.empties.push({ el, empty: true, x: 0, y: 0, s: 1, o: 0, z: 0, from: { x: 0, y: 0, s: 1, o: 0, fresh: true } });
-      }
-      this.empties.forEach((t, k) => {
-        t.shown = k < emptySlots.length;
-        if (t.shown) place(t, emptySlots[k]);
-      });
+      order.forEach((t, slot) => place(t, slot));
 
       this.maxScroll = Math.max(0, offsetY + gridH + padBottom - H);
       this.spacer.style.height = this.maxScroll > 0 ? `${H + this.maxScroll}px` : '0px';
@@ -316,11 +311,13 @@
         t.el.style.height = `${th}px`;
       });
       this.render();
+      this.syncProgress();
       this.wake();
     }
 
     layoutSphere(visible, small) {
-      const { W, H } = this;
+      const { H } = this;
+      const W = (this.W - this.cx) * 2;
       const n = visible.length;
       const wide = W >= H;
       const R = wide ? Math.min((W * 0.38) / 1.6, H * 0.34) : Math.min(W * 0.4, (H * 0.32) / 1.15);
@@ -412,12 +409,23 @@
         this.mix = step(this.mix, mixTo, 1.5);
         busy = true;
       }
-      if (this.morph < 1) {
-        this.morph = step(this.morph, 1, 0.9);
-        busy = true;
+      if (this.current && this.panning) {
+        const track = this.current.track;
+        const k = this.reduce ? 1 : 1 - Math.exp(-9 * dt);
+        this.panX = Math.abs(this.panTo - this.panX) < 0.5 ? this.panTo : lerp(this.panX, this.panTo, k);
+        track.scrollLeft = this.panX;
+        if (this.panX === this.panTo) this.panning = false;
+        else busy = true;
       }
-      if (this.scatter !== this.scatterTo) {
-        this.scatter = step(this.scatter, this.scatterTo, 0.9);
+
+      // 목록에 올린 항목만 선명하게, 나머지는 흐리고 작게
+      const ease = this.reduce ? 1 : 1 - Math.exp(-10 * dt);
+      for (const t of this.all()) {
+        const litTo = t.project === this.litProject ? 1 : 0;
+        const dimTo = this.litProject !== null && !litTo ? 1 : 0;
+        if (t.lit === litTo && t.dim === dimTo) continue;
+        t.lit = Math.abs(litTo - t.lit) < 0.005 ? litTo : lerp(t.lit, litTo, ease);
+        t.dim = Math.abs(dimTo - t.dim) < 0.005 ? dimTo : lerp(t.dim, dimTo, ease);
         busy = true;
       }
 
@@ -432,7 +440,7 @@
         this.zoom = lerp(this.zoom, this.zoomTo, 1 - Math.exp(-8 * dt));
         if (Math.abs(this.zoom - this.zoomTo) > 0.002) busy = true;
         if (!this.drag) {
-          const idle = this.reduce || this.hover || this.pickedGroup || this.zoomTo > 1.05 ? 0 : 0.08;
+          const idle = this.reduce || this.hover || this.litProject || this.pickedGroup || this.zoomTo > 1.05 ? 0 : 0.08;
           this.yaw += dt * (idle + this.spin);
           this.spin *= Math.exp(-2.5 * dt);
           if (idle || Math.abs(this.spin) > 0.005) busy = true;
@@ -448,10 +456,6 @@
       const cy = Math.cos(this.yaw), syaw = Math.sin(this.yaw);
       const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
       const cam = this.cam / (1 + (this.zoom - 1) * 0.6);
-      const m = easeOut(this.morph);
-      const sc = easeInOut(this.scatter);
-      const far = Math.hypot(W, H) * 0.6;
-      const origin = this.origin || { x: W / 2, y: H / 2 };
 
       for (const t of this.all()) {
         let x = t.gx ?? t.x;
@@ -461,59 +465,43 @@
         let z = 0;
         const k = easeInOut(clamp((this.mix - (t.delay || 0) * 0.3) / 0.7, 0, 1));
 
-        if (t.empty) {
-          o *= Math.max(0, 1 - k * 3);
-        } else if (k > 0 && t.p && t.shown) {
+        if (k > 0 && t.p && t.shown) {
           const [px, py, pz] = t.p;
           const rx = px * cy + pz * syaw;
           const rz0 = -px * syaw + pz * cy;
           const ry = py * cp - rz0 * sp;
           const rz = py * sp + rz0 * cp;
           const persp = this.cam / (cam - rz * R);
-          x = lerp(x, W / 2 + rx * R * this.sx * persp, k);
+          x = lerp(x, this.cx + rx * R * this.sx * persp, k);
           y = lerp(y, H / 2 + ry * R * this.sy * persp, k);
           s = lerp(1, this.sphereScale * persp * Math.pow(this.zoom, -0.3), k);
           z = rz;
           const dim = this.pickedGroup && t.group !== this.pickedGroup ? 0.12 : lerp(0.55, 1, (rz + 1) / 2);
-          o *= lerp(1, dim, k);
+          o *= lerp(1, lerp(dim, 1, Math.max(t.lit, t.dim)), k);
+        }
+        if (t.dim > 0) {
+          s *= lerp(1, 0.9, t.dim);
+          o *= lerp(1, 0.3, t.dim);
         }
 
-        if (t.from && this.morph < 1) {
-          const f = t.from.fresh ? { x, y, s, o: 0 } : t.from;
-          x = lerp(f.x, x, m);
-          y = lerp(f.y, y, m);
-          s = lerp(f.s, s, m);
-          o = lerp(f.o, o, m);
-        } else if (this.morph >= 1) {
-          t.from = null;
-        }
         t.x = x; t.y = y; t.s = s; t.o = o; t.z = z;
 
-        let dx = x, dy = y, dop = o;
-        if (sc > 0) {
-          if (t === this.source) dop = 0;
-          else {
-            const vx = x - origin.x, vy = y - origin.y;
-            const d = Math.hypot(vx, vy) || 1;
-            dx += (vx / d) * far * sc;
-            dy += (vy / d) * far * sc;
-            dop *= Math.max(0, 1 - sc * 1.4);
-          }
-        }
+        // 상세가 열려 있는 동안 나머지 사진은 블러 뒤에 그대로 둔다
+        const dop = t === this.source ? 0 : o;
 
         const half = (this.th * s) / 2;
-        const off = dop < 0.01 || dy + half < -20 || dy - half > H + 20;
+        const off = dop < 0.01 || y + half < -20 || y - half > H + 20;
         const st = t.el.style;
-        st.transform = `translate3d(${(dx - this.tw / 2).toFixed(1)}px, ${(dy - this.th / 2).toFixed(1)}px, 0) scale(${s.toFixed(3)})`;
+        st.transform = `translate3d(${(x - this.tw / 2).toFixed(1)}px, ${(y - this.th / 2).toFixed(1)}px, 0) scale(${s.toFixed(3)})`;
         st.opacity = dop.toFixed(3);
         // 화면 밖 사진도 키보드로 이동할 수 있게 숨기지 않는다
-        const reachable = !t.empty && t.shown && dop > 0.01 && this.mix === 0;
+        const reachable = t.shown && dop > 0.01 && this.mix === 0;
         st.visibility = off && !reachable ? 'hidden' : 'visible';
         st.zIndex = t === this.hover ? 450 : Math.round((z + 1) * 200);
         st.pointerEvents = !t.shown || (this.pickedGroup && t.group !== this.pickedGroup) ? 'none' : '';
       }
 
-      const linkO = clamp((this.mix - 0.8) / 0.2, 0, 1) * m * (1 - sc);
+      const linkO = clamp((this.mix - 0.8) / 0.2, 0, 1);
       this.linksEl.style.opacity = linkO.toFixed(2);
       this.linksEl.style.visibility = linkO > 0 ? 'visible' : 'hidden';
       for (const l of this.links) {
@@ -613,7 +601,7 @@
       const t = this.stage.contains(e.target) ? this.tileOf(e.target) : null;
       this.setHover(t);
       if (t) {
-        const flip = e.clientX > this.W - 200;
+        const flip = e.clientX > this.fullW - 200;
         this.tip.style.transform = `translate(${e.clientX + (flip ? -16 : 16)}px, ${e.clientY + 14}px)${flip ? ' translateX(-100%)' : ''}`;
       }
     }
@@ -667,18 +655,34 @@
       e.preventDefault();
       this.pending = t;
       this.byKey = e.detail === 0;
+      this.returnTo = t.el;
       this.navigate(t.el.dataset.pgLink);
     }
 
     onKey(e) {
       if (e.key === 'Escape') {
         if (this.current) this.navigate(null);
-        else if (!this.menu.hidden) this.setMenu(false);
+        else if (this.menuOpen) this.setMenu(false);
         else if (this.pickedGroup) {
           this.pickedGroup = null;
           this.wake();
         }
         return;
+      }
+      if (this.current && this.mobile.matches) {
+        const dir = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+        if (dir) {
+          e.preventDefault();
+          this.current.track.scrollBy({ top: dir * this.H * 0.4, behavior: this.reduce ? 'instant' : 'smooth' });
+          return;
+        }
+      } else if (this.current) {
+        const dir = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+        if (dir) {
+          e.preventDefault();
+          this.panBy(dir * this.fullW * 0.4);
+          return;
+        }
       }
       if (this.current && e.key === 'Tab') {
         const items = [this.closeBtn, ...this.current.querySelectorAll('a[href], button')];
@@ -693,7 +697,7 @@
     navigate(slug) {
       const url = new URL(window.location.href);
       if (slug) {
-        url.searchParams.set('project', slug);
+        url.searchParams.set('archive', slug);
         window.history.pushState({ pg: true }, '', url);
       } else {
         // 닫은 뒤 뒤로 가기를 눌러도 같은 상세가 다시 열리지 않게 한다
@@ -703,6 +707,7 @@
           window.history.back();
           return;
         }
+        url.searchParams.delete('archive');
         url.searchParams.delete('project');
         window.history.replaceState({}, '', url);
       }
@@ -711,7 +716,8 @@
 
     route(instant) {
       this.leaving = false;
-      const slug = new URLSearchParams(window.location.search).get('project');
+      const params = new URLSearchParams(window.location.search);
+      const slug = params.get('archive') || params.get('project');
       const article = this.articles.find((a) => a.dataset.pgArticle === slug);
       const pending = this.pending;
       this.pending = null;
@@ -723,99 +729,154 @@
       }
     }
 
-    setHero(article, full, ratio, fallback) {
-      const img = article.querySelector('[data-pg-hero] img');
-      if (!img || !full) return;
-      article.querySelector('.pg-hero').style.setProperty('--ratio', ratio);
-      article.heroFull = full;
-      img.loading = 'eager';
-      img.removeAttribute('srcset');
-      if (fallback) {
-        img.src = fallback;
-        const hi = new Image();
-        hi.onload = () => {
-          if (article.heroFull === full) img.src = full;
-        };
-        hi.src = full;
-      } else {
-        img.src = full;
-      }
+    /* --- 상세 가로 스크롤 (모바일은 기본 세로 스크롤) --- */
+    panMax() {
+      const track = this.current.track;
+      return Math.max(0, track.scrollWidth - track.clientWidth);
     }
 
-    // 누른 사진을 대표 사진으로 올리고, 원래 대표 사진은 그 자리로 내린다
-    swapHero(article, item, animate = true) {
-      const img = item.querySelector('img');
-      const hero = article.querySelector('[data-pg-hero] img');
-      const prev = { full: article.heroFull, ratio: article.querySelector('.pg-hero').style.getPropertyValue('--ratio'), src: hero.src };
-      const next = { full: item.dataset.full, ratio: item.dataset.ratio, src: img.currentSrc || img.src };
-      item.dataset.full = prev.full;
-      item.dataset.ratio = prev.ratio;
-      img.removeAttribute('srcset');
-      img.src = prev.full;
-      this.setHero(article, next.full, next.ratio, next.src);
-      if (animate && !this.reduce) {
-        hero.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: 450, easing: 'ease' });
-        if (this.W < 750) this.detail.scrollTo({ top: 0, behavior: 'smooth' });
-      }
+    panBy(d) {
+      const track = this.current.track;
+      if (!this.panning) this.panX = this.panTo = track.scrollLeft;
+      this.panTo = clamp(this.panTo + d, 0, this.panMax());
+      this.panning = true;
+      this.wake();
     }
 
-    resetHero(article) {
-      if (!article.cover) return;
-      const items = [...article.querySelectorAll('[data-pg-more-item]')];
-      items.forEach((it) => {
-        if (!it.dataset.home) {
-          it.dataset.home = it.dataset.full;
-          it.dataset.homeRatio = it.dataset.ratio;
+    onPanWheel(e) {
+      if (!this.current || e.ctrlKey || this.mobile.matches) return;
+      const text = e.target.closest && e.target.closest('[data-pg-text]');
+      if (text && text.scrollHeight > text.clientHeight + 1 && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        const end = text.scrollTop + text.clientHeight >= text.scrollHeight - 1;
+        if ((e.deltaY > 0 && !end) || (e.deltaY < 0 && text.scrollTop > 0)) return;
+      }
+      e.preventDefault();
+      const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+      this.panBy(d * (e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? this.fullW : 1.2));
+    }
+
+    onPan() {
+      if (!this.current) return;
+      if (!this.panning) this.panX = this.panTo = this.current.track.scrollLeft;
+      this.syncProgress();
+    }
+
+    syncProgress() {
+      if (!this.current) return;
+      const track = this.current.track;
+      const max = this.mobile.matches ? 0 : this.panMax();
+      this.progress.hidden = max < 2;
+      this.current.track.classList.toggle('can-pan', max >= 2);
+      if (max < 2) return;
+      const size = track.clientWidth / track.scrollWidth;
+      const bar = this.progress.firstElementChild.style;
+      bar.width = `${size * 100}%`;
+      bar.transform = `translateX(${((track.scrollLeft / max) * (1 - size) * 100) / size}%)`;
+    }
+
+    onPanDown(e) {
+      if (!this.current || this.mobile.matches || e.pointerType !== 'mouse' || e.button !== 0) return;
+      if (!this.current.track.contains(e.target) || e.target.closest('[data-pg-text]')) return;
+      e.preventDefault();
+      this.panning = false;
+      this.panDrag = { x: e.clientX, from: this.current.track.scrollLeft, last: e.clientX, at: e.timeStamp, v: 0 };
+      this.current.track.classList.add('is-grabbing');
+    }
+
+    onPanMove(e) {
+      const d = this.panDrag;
+      if (!d || !this.current) return;
+      const dt = Math.max(8, e.timeStamp - d.at);
+      d.v = lerp(d.v, (d.last - e.clientX) / dt, 0.4);
+      d.last = e.clientX;
+      d.at = e.timeStamp;
+      this.current.track.scrollLeft = d.from - (e.clientX - d.x);
+    }
+
+    onPanUp() {
+      const d = this.panDrag;
+      if (!d) return;
+      this.panDrag = null;
+      if (!this.current) return;
+      this.current.track.classList.remove('is-grabbing');
+      if (Math.abs(d.v) > 0.2 && performance.now() - d.at < 100) this.panBy(clamp(d.v * 150, -500, 500));
+    }
+
+    // 누른 사진을 맨 앞에 두고 나머지는 원래 순서대로 오른쪽에 잇는다
+    arrange(article, tile) {
+      const { slides, track, text } = article;
+      const start = Math.max(0, tile ? slides.findIndex((s) => s.dataset.full && s.dataset.full === tile.el.dataset.full) : 0);
+      const order = slides.slice(start).concat(slides.slice(0, start));
+      if (text) order.splice(1, 0, text);
+      order.forEach((el, k) => {
+        track.appendChild(el);
+        el.classList.toggle('pg-reveal', k > 0);
+        const img = el.querySelector('img');
+        if (!img) return;
+        img.loading = 'eager';
+        if (k === 0 && tile && !(img.complete && img.naturalWidth)) {
+          const thumb = tile.el.querySelector('img');
+          if (thumb && thumb.currentSrc) el.style.backgroundImage = `url("${thumb.currentSrc}")`;
         }
       });
-      items.forEach((it) => {
-        if (it.dataset.full === it.dataset.home) return;
-        it.dataset.full = it.dataset.home;
-        it.dataset.ratio = it.dataset.homeRatio;
-        const img = it.querySelector('img');
-        img.removeAttribute('srcset');
-        img.src = it.dataset.home;
-      });
-      this.setHero(article, article.cover.full, article.cover.ratio);
+      article.hero = order[0];
+      track.scrollLeft = 0;
+      track.scrollTop = 0;
+      this.panning = false;
+      this.panX = this.panTo = 0;
+    }
+
+    // 확대가 끝나 갈 즈음 나머지 사진이 옆에서 차례로 나타난다
+    reveal(article) {
+      const shift = this.mobile.matches ? 'translateY(60px)' : 'translateX(140px)';
+      const fade = (el, delay, from) => {
+        this.reveals.push(el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay, easing: 'ease', fill: 'backwards' }));
+        if (from) this.reveals.push(el.animate([{ transform: from }, { transform: 'none' }], { duration: 1100, delay, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' }));
+      };
+      const bg = getComputedStyle(this.detail);
+      const key = 'backdropFilter' in bg ? 'backdropFilter' : 'webkitBackdropFilter';
+      this.reveals.push(this.detail.animate([
+        { backgroundColor: 'transparent', [key]: 'blur(0px)' },
+        { backgroundColor: bg.backgroundColor, [key]: bg[key] },
+      ], { duration: 600, easing: 'ease' }));
+      fade(article.querySelector('.pg-info__head'), 650);
+      fade(this.progress, 800);
+      [...article.track.children].slice(1).forEach((el, k) => fade(el, 650 + Math.min(k, 4) * 120, shift));
+    }
+
+    endReveal() {
+      (this.reveals || []).forEach((a) => a.cancel());
+      this.reveals = [];
     }
 
     open(article, tile, instant) {
       if (!article) return;
       this.endFlight();
+      this.endReveal();
       this.setHover(null);
-      this.setMenu(false);
       this.current = article;
       this.source = tile;
       this.articles.forEach((a) => (a.hidden = a !== article));
       document.title = `moseori | ${article.dataset.title}`;
 
-      this.resetHero(article);
-      if (tile && tile.el.dataset.full && article.cover) {
-        const thumb = tile.el.querySelector('img');
-        const src = thumb.currentSrc || thumb.src;
-        const item = [...article.querySelectorAll('[data-pg-more-item]')].find((it) => it.dataset.full === tile.el.dataset.full);
-        if (item) this.swapHero(article, item, false);
-        else if (tile.el.dataset.full === article.cover.full) this.setHero(article, article.cover.full, article.cover.ratio, src);
-      }
+      this.setLit(null);
+      this.setMenu(false);
 
-      this.origin = tile ? { x: tile.x, y: tile.y } : null;
       this.classList.add('is-open');
       this.detail.hidden = false;
-      this.detail.scrollTop = 0;
+      this.arrange(article, tile);
+      this.syncProgress();
       this.stage.inert = true;
       this.bar.inert = true;
-      this.closeBtn.focus({ preventScroll: true });
-      this.scatterTo = 1;
+      this.menu.inert = true;
+      this.detail.tabIndex = -1;
+      (this.byKey ? this.closeBtn : this.detail).focus({ preventScroll: true });
+      this.render();
 
-      if (instant || this.reduce || !tile) {
-        this.scatter = 1;
-        this.render();
-        return;
-      }
-      this.detail.classList.add('is-moving');
-      void this.detail.offsetWidth;
+      if (instant || this.reduce || !tile) return;
       this.detail.classList.remove('is-moving');
       this.fly(tile, article, true);
+      this.reveal(article);
       this.wake();
     }
 
@@ -823,12 +884,15 @@
       const article = this.current;
       const tile = this.source;
       this.endFlight();
+      this.onPanUp();
+      this.panning = false;
+      this.endReveal();
       this.current = null;
       document.title = this.baseTitle;
       this.stage.inert = false;
       this.bar.inert = false;
+      this.menu.inert = false;
       this.classList.remove('is-open');
-      this.scatterTo = 0;
 
       const finish = () => {
         this.detail.hidden = true;
@@ -836,10 +900,10 @@
         article.hidden = true;
         this.source = null;
         this.render();
-        if (tile && this.byKey) tile.el.focus({ preventScroll: true });
+        if (this.byKey && this.returnTo) this.returnTo.focus({ preventScroll: true });
+        this.returnTo = null;
       };
       if (this.reduce || !tile || !tile.shown) {
-        this.scatter = 0;
         finish();
         this.wake();
         return;
@@ -850,13 +914,23 @@
     }
 
     fly(tile, article, opening, done) {
-      const hero = article.querySelector('[data-pg-hero]');
+      let hero = article.hero;
+      if (!opening && this.mobile.matches) {
+        // 아래로 내려 둔 채 닫으면 가장 많이 보이는 사진에서 돌아간다
+        const view = article.track.getBoundingClientRect();
+        const seen = (s) => {
+          const r = s.getBoundingClientRect();
+          return Math.min(r.bottom, view.bottom) - Math.max(r.top, view.top);
+        };
+        hero = article.slides.reduce((best, s) => (seen(s) > seen(best) ? s : best), hero);
+      } else if (!opening && hero.getBoundingClientRect().right < 0) {
+        // 옆으로 넘겨 둔 채 닫으면 지금 보이는 사진에서 돌아간다
+        hero = [...article.track.querySelectorAll('[data-pg-slide]')].find((s) => s.getBoundingClientRect().left >= 0) || hero;
+      }
       const to = hero.getBoundingClientRect();
       const w = this.tw * tile.s, h = this.th * tile.s;
       const from = { left: tile.x - w / 2, top: tile.y - h / 2, width: w, height: h };
-      const bandFrom = getComputedStyle(tile.el).getPropertyValue('--pg-band').trim();
-      const bandTo = getComputedStyle(hero).getPropertyValue('--pg-band').trim();
-      const frame = (r, band) => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px`, '--pg-band': band });
+      const frame = (r) => ({ left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px`, height: `${r.height}px` });
 
       const el = document.createElement('div');
       el.className = 'pg-frame pg-fly';
@@ -864,13 +938,15 @@
       if (media.tagName === 'IMG') {
         media.removeAttribute('srcset');
         media.loading = 'eager';
-        media.src = hero.querySelector('img').currentSrc || hero.querySelector('img').src;
+        const img = hero.querySelector('img');
+        const thumb = tile.el.querySelector('img');
+        media.src = (img.complete && img.naturalWidth && img.currentSrc) || (thumb && (thumb.currentSrc || thumb.src)) || img.src;
       }
       el.appendChild(media);
       this.appendChild(el);
       hero.classList.add('is-flying');
 
-      const frames = [frame(from, bandFrom), frame(to, bandTo)];
+      const frames = [frame(from), frame(to)];
       const anim = el.animate(opening ? frames : frames.reverse(), { duration: opening ? 950 : 800, easing: EASE, fill: 'both' });
       this.flight = { el, hero, anim, done };
       anim.onfinish = () => this.endFlight();
