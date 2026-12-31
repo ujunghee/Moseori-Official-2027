@@ -1,58 +1,133 @@
 {
-    "sections":  {
-                     "main":  {
-                                  "type":  "project-diary",
-                                  "blocks":  {
-                                                 "project_01":  {
-                                                                    "type":  "project",
-                                                                    "settings":  {
-                                                                                     "title":  "project-01",
-                                                                                     "cover":  "shopify://shop_images/202501_Moseori32131_highres.jpg",
-                                                                                     "image_1":  "shopify://shop_images/202501_Moseori32108_highres.jpg",
-                                                                                     "image_2":  "shopify://shop_images/202501_Moseori31975_highres.jpg"
-                                                                                 }
-                                                                },
-                                                 "project_02":  {
-                                                                    "type":  "project",
-                                                                    "settings":  {
-                                                                                     "title":  "project-02",
-                                                                                     "cover":  "shopify://shop_images/202501_Moseori32036_highres.jpg",
-                                                                                     "image_1":  "shopify://shop_images/202501_Moseori32249_highres.jpg",
-                                                                                     "image_2":  "shopify://shop_images/202501_Moseori32272_highres.jpg"
-                                                                                 }
-                                                                },
-                                                 "project_03":  {
-                                                                    "type":  "project",
-                                                                    "settings":  {
-                                                                                     "title":  "project-03",
-                                                                                     "cover":  "shopify://shop_images/202501_Moseori32397_highres.jpg",
-                                                                                     "image_1":  "shopify://shop_images/202501_Moseori32962_highres.jpg",
-                                                                                     "image_2":  "shopify://shop_images/202501_Moseori32025_highres.jpg"
-                                                                                 }
-                                                                },
-                                                 "project_04":  {
-                                                                    "type":  "project",
-                                                                    "settings":  {
-                                                                                     "title":  "project-04",
-                                                                                     "cover":  "shopify://shop_images/202501_Moseori32137_highres.jpg",
-                                                                                     "image_1":  "shopify://shop_images/202501_Moseori32167_highres.jpg",
-                                                                                     "image_2":  "shopify://shop_images/202501_Moseori32402_highres.jpg"
-                                                                                 }
-                                                                }
-                                             },
-                                  "block_order":  [
-                                                      "project_01",
-                                                      "project_02",
-                                                      "project_03",
-                                                      "project_04"
-                                                  ],
-                                  "settings":  {
-                                                   "inset_x":  0,
-                                                   "inset_y":  0
-                                               }
-                              }
-                 },
-    "order":  [
-                  "main"
-              ]
+  "sections": {
+    "main": {
+      "type": "project-gallery",
+      "blocks": {
+        "project_01": {
+          "type": "project",
+          "settings": {
+            "title": "project-01",
+            "cover": "shopify://shop_images/202501_Moseori32131_highres.jpg",
+            "image_1": "shopify://shop_images/202501_Moseori32108_highres.jpg",
+            "image_2": "shopify://shop_images/202501_Moseori31975_highres.jpg"
+          }
+        },
+        "project_02": {
+          "type": "project",
+          "settings": {
+            "title": "project-02",
+            "cover": "shopify://shop_images/202501_Moseori32036_highres.jpg",
+            "image_1": "shopify://shop_images/202501_Moseori32249_highres.jpg",
+            "image_2": "shopify://shop_images/202501_Moseori32272_highres.jpg"
+          }
+        },
+        "project_03": {
+          "type": "project",
+          "settings": {
+            "title": "project-03",
+            "cover": "shopify://shop_images/202501_Moseori32397_highres.jpg",
+            "image_1": "shopify://shop_images/202501_Moseori32962_highres.jpg",
+            "image_2": "shopify://shop_images/202501_Moseori32025_highres.jpg"
+          }
+        },
+        "project_04": {
+          "type": "project",
+          "settings": {
+            "title": "project-04",
+            "cover": "shopify://shop_images/202501_Moseori32137_highres.jpg",
+            "image_1": "shopify://shop_images/202501_Moseori32167_highres.jpg",
+            "image_2": "shopify://shop_images/202501_Moseori32402_highres.jpg"
+          }
+        },
+        "project_05": {
+          "type": "project",
+          "settings": {
+            "title": "project-05",
+            "cover": "shopify://shop_images/DSCF3510.jpg",
+            "image_1": "shopify://shop_images/DSCF3513.jpg",
+            "image_2": "shopify://shop_images/DSCF3516.jpg",
+            "image_3": "shopify://shop_images/DSCF3635.jpg",
+            "image_4": "shopify://shop_images/DSCF3639.jpg"
+          }
+        },
+        "project_06": {
+          "type": "project",
+          "settings": {
+            "title": "project-06",
+            "cover": "shopify://shop_images/DSCF3732.jpg",
+            "image_1": "shopify://shop_images/DSCF3733.jpg",
+            "image_2": "shopify://shop_images/DSCF3737.jpg",
+            "image_3": "shopify://shop_images/DSCF3740.jpg"
+          }
+        },
+        "project_07": {
+          "type": "project",
+          "settings": {
+            "title": "project-07",
+            "cover": "shopify://shop_images/DSCF3313.jpg",
+            "image_1": "shopify://shop_images/DSCF3319.jpg",
+            "image_2": "shopify://shop_images/DSCF3324.jpg",
+            "image_3": "shopify://shop_images/DSCF3327.jpg",
+            "image_4": "shopify://shop_images/DSCF3330.jpg"
+          }
+        },
+        "project_08": {
+          "type": "project",
+          "settings": {
+            "title": "project-08",
+            "cover": "shopify://shop_images/DSCF3360.jpg",
+            "image_1": "shopify://shop_images/DSCF3363.jpg",
+            "image_2": "shopify://shop_images/DSCF3380.jpg",
+            "image_3": "shopify://shop_images/DSCF3392.jpg",
+            "image_4": "shopify://shop_images/DSCF3399.jpg"
+          }
+        },
+        "project_09": {
+          "type": "project",
+          "settings": {
+            "title": "project-09",
+            "cover": "shopify://shop_images/DSCF3721.jpg",
+            "image_1": "shopify://shop_images/DSCF3725.jpg",
+            "image_2": "shopify://shop_images/DSCF3729.jpg",
+            "image_3": "shopify://shop_images/DSCF3344.jpg",
+            "image_4": "shopify://shop_images/DSCF3350.jpg"
+          }
+        },
+        "project_10": {
+          "type": "project",
+          "settings": {
+            "title": "project-10",
+            "cover": "shopify://shop_images/DSCF3652.jpg",
+            "image_1": "shopify://shop_images/DSCF3659.jpg",
+            "image_2": "shopify://shop_images/DSCF3663.jpg",
+            "image_3": "shopify://shop_images/DSCF3670.jpg",
+            "image_4": "shopify://shop_images/DSCF3674.jpg"
+          }
+        }
+      },
+      "block_order": [
+        "project_01",
+        "project_02",
+        "project_03",
+        "project_04",
+        "project_05",
+        "project_06",
+        "project_07",
+        "project_08",
+        "project_09",
+        "project_10"
+      ],
+      "settings": {
+        "default_view": "grid",
+        "show_all": true,
+        "empty_frames": true,
+        "grayscale": true,
+        "bg_color": "#FFFCF9",
+        "frame_color": "#E6E0D9"
+      }
+    }
+  },
+  "order": [
+    "main"
+  ]
 }

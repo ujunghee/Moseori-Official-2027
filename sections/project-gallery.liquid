@@ -1,0 +1,251 @@
+{% comment %}
+  Project: 사진을 그리드 또는 회전하는 입체 구(sphere)로 보여준다.
+  사진을 누르면 그 자리에서 커지며 상세 화면이 열린다.
+{% endcomment %}
+{{ 'project-gallery.css' | asset_url | stylesheet_tag }}
+<script src="{{ 'project-gallery.js' | asset_url }}" defer="defer"></script>
+
+{%- capture project_url -%}{%- render 'project-url' -%}{%- endcapture -%}
+{%- assign project_url = project_url | strip -%}
+
+{%- style -%}
+  body {
+    background: {{ section.settings.bg_color }};
+  }
+{%- endstyle -%}
+
+<project-gallery
+  class="pg{% if section.settings.grayscale %} pg--mono{% endif %}"
+  id="Project-{{ section.id }}"
+  data-view="{{ section.settings.default_view }}"
+  data-empty="{% if section.settings.empty_frames %}true{% else %}false{% endif %}"
+  style="--pg-bg: {{ section.settings.bg_color }}; --pg-bg-rgb: {{ section.settings.bg_color.rgb | replace: ' ', ', ' }}; --pg-frame: {{ section.settings.frame_color }};"
+>
+  <section class="pg-list" data-pg-list aria-label="Project">
+    <h1 class="visually-hidden">Project</h1>
+    <div class="pg-spacer" data-pg-spacer><span hidden></span></div>
+
+    <div class="pg-stage" data-pg-stage>
+      <svg class="pg-links" data-pg-links aria-hidden="true"></svg>
+      <div class="pg-tiles" data-pg-tiles>
+        {%- for block in section.blocks -%}
+          {%- liquid
+            assign slug = block.settings.title | handleize
+            if slug == blank
+              assign slug = 'project-' | append: forloop.index
+            endif
+            assign group = block.settings.category | strip
+            if group == blank
+              assign group = block.settings.title
+            endif
+            assign href = block.settings.link
+            if href == blank
+              assign href = project_url | append: '&project=' | append: slug
+            endif
+            assign project_index = forloop.index0
+            assign shown = 0
+            assign seen = '|'
+          -%}
+          {%- for i in (0..8) -%}
+            {%- liquid
+              if i == 0
+                assign img = block.settings.cover
+              else
+                assign key = 'image_' | append: i
+                assign img = block.settings[key]
+              endif
+              assign marker = '|' | append: img.id | append: '|'
+            -%}
+            {%- if img != blank -%}
+              {%- unless seen contains marker -%}
+                {%- if shown == 0 or section.settings.show_all -%}
+                  <a
+                    class="pg-tile"
+                    href="{{ href | escape }}"
+                    draggable="false"
+                    aria-label="{{ block.settings.title | escape }}"
+                    data-pg-tile
+                    data-project="{{ project_index }}"
+                    data-group="{{ group | escape }}"
+                    data-title="{{ block.settings.title | escape }}"
+                    data-block-id="{{ block.id }}"
+                    data-full="{{ img | image_url: width: 1400 }}"
+                    data-ratio="{{ img.aspect_ratio }}"
+                    {% if block.settings.link == blank %}data-pg-link="{{ slug }}"{% endif %}
+                    {% if shown > 0 %}tabindex="-1"{% endif %}
+                    {% if shown == 0 %}{{ block.shopify_attributes }}{% endif %}
+                  >
+                    <span class="pg-frame">
+                      {{ img | image_url: width: 480 | image_tag: alt: '', loading: 'eager', draggable: 'false', widths: '240, 360, 480', sizes: '(min-width: 750px) 160px, 120px' }}
+                    </span>
+                  </a>
+                  {%- assign shown = shown | plus: 1 -%}
+                  {%- assign seen = seen | append: img.id | append: '|' -%}
+                {%- endif -%}
+              {%- endunless -%}
+            {%- endif -%}
+          {%- endfor -%}
+          {%- if shown == 0 -%}
+            <a
+              class="pg-tile"
+              href="{{ href | escape }}"
+              draggable="false"
+              aria-label="{{ block.settings.title | escape }}"
+              data-pg-tile
+              data-project="{{ project_index }}"
+              data-group="{{ group | escape }}"
+              data-title="{{ block.settings.title | escape }}"
+              data-block-id="{{ block.id }}"
+              data-ratio="0.75"
+              {% if block.settings.link == blank %}data-pg-link="{{ slug }}"{% endif %}
+              {{ block.shopify_attributes }}
+            >
+              <span class="pg-frame">{{ 'lifestyle-1' | placeholder_svg_tag: 'placeholder-svg' }}</span>
+            </a>
+          {%- endif -%}
+        {%- endfor -%}
+      </div>
+      <div class="pg-labels" data-pg-labels><span hidden></span></div>
+      <span class="pg-fade pg-fade--top" aria-hidden="true"></span>
+      <span class="pg-fade pg-fade--bottom" aria-hidden="true"></span>
+    </div>
+
+    <div class="pg-bar" data-pg-bar hidden>
+      <button type="button" class="pg-pill pg-pill--icon" data-pg-toggle aria-label="입체 보기로 전환">
+        <svg class="pg-icon-sphere" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2">
+          <circle cx="9" cy="9" r="6.5" /><ellipse cx="9" cy="9" rx="2.8" ry="6.5" /><path d="M2.5 9h13" />
+        </svg>
+        <svg class="pg-icon-grid" viewBox="0 0 18 18" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.2">
+          <rect x="3" y="2.5" width="4.5" height="5.5" /><rect x="10.5" y="2.5" width="4.5" height="5.5" /><rect x="3" y="10" width="4.5" height="5.5" /><rect x="10.5" y="10" width="4.5" height="5.5" />
+        </svg>
+      </button>
+      <div class="pg-filter" data-pg-filter hidden>
+        <button type="button" class="pg-pill" data-pg-filter-btn aria-expanded="false">all projects</button>
+        <div class="pg-menu" data-pg-menu hidden><span hidden></span></div>
+      </div>
+    </div>
+
+    <div class="pg-tip" data-pg-tip aria-hidden="true">
+      <span class="pg-tip__tag">open</span>
+      <span class="pg-tip__meta" data-pg-tip-meta></span>
+    </div>
+  </section>
+
+  <div class="pg-detail" data-pg-detail role="dialog" aria-modal="true" aria-label="Project" hidden>
+    <button type="button" class="pg-close" data-pg-close>close</button>
+    {%- for block in section.blocks -%}
+      {%- liquid
+        assign slug = block.settings.title | handleize
+        if slug == blank
+          assign slug = 'project-' | append: forloop.index
+        endif
+        assign cover = block.settings.cover
+        if cover == blank
+          assign cover = block.settings.image_1
+        endif
+        assign ratio = 0.75
+        if cover != blank
+          assign ratio = cover.aspect_ratio
+        endif
+      -%}
+      <article class="pg-article" data-pg-article="{{ slug }}" data-index="{{ forloop.index0 }}" data-title="{{ block.settings.title | escape }}" hidden>
+        <div class="pg-article__body">
+          <div class="pg-hero" style="--ratio: {{ ratio }}">
+            <div class="pg-frame pg-hero__frame" data-pg-hero>
+              {%- if cover != blank -%}
+                {{ cover | image_url: width: 1400 | image_tag: alt: block.settings.title, loading: 'lazy', draggable: 'false', widths: '600, 900, 1400', sizes: '(min-width: 750px) 40vw, 90vw' }}
+              {%- else -%}
+                {{ 'lifestyle-1' | placeholder_svg_tag: 'placeholder-svg' }}
+              {%- endif -%}
+            </div>
+          </div>
+
+          <div class="pg-info">
+            <div class="pg-info__head">
+              {%- if block.settings.description != blank -%}
+                <h2 class="pg-title">{{ block.settings.title | escape }}</h2>
+                <div class="pg-text">{{ block.settings.description }}</div>
+              {%- else -%}
+                <h2 class="pg-title pg-title--large">{{ block.settings.title | escape }}</h2>
+              {%- endif -%}
+              {%- if block.settings.category != blank or block.settings.meta != blank -%}
+                <p class="pg-meta">
+                  {%- if block.settings.category != blank -%}<span>{{ block.settings.category | escape }}</span>{%- endif -%}
+                  {%- if block.settings.meta != blank -%}<span>{{ block.settings.meta | escape }}</span>{%- endif -%}
+                </p>
+              {%- endif -%}
+            </div>
+
+            <div class="pg-more" data-pg-more>
+              <span hidden></span>
+              {%- assign seen = '|' | append: cover.id | append: '|' -%}
+              {%- for i in (1..8) -%}
+                {%- assign key = 'image_' | append: i -%}
+                {%- assign img = block.settings[key] -%}
+                {%- assign marker = '|' | append: img.id | append: '|' -%}
+                {%- if img != blank -%}
+                  {%- unless seen contains marker -%}
+                    {%- assign seen = seen | append: img.id | append: '|' -%}
+                    <button type="button" class="pg-more__item" data-pg-more-item data-full="{{ img | image_url: width: 1400 }}" data-ratio="{{ img.aspect_ratio }}" aria-label="{{ block.settings.title | escape }} {{ forloop.index }}">
+                      {{ img | image_url: width: 800 | image_tag: alt: '', loading: 'lazy', draggable: 'false', widths: '400, 600, 800', sizes: '(min-width: 750px) 25vw, 45vw' }}
+                    </button>
+                  {%- endunless -%}
+                {%- endif -%}
+              {%- endfor -%}
+            </div>
+          </div>
+        </div>
+      </article>
+    {%- endfor -%}
+  </div>
+</project-gallery>
+
+{% schema %}
+{
+  "name": "Project 갤러리",
+  "tag": "div",
+  "class": "project-section",
+  "max_blocks": 50,
+  "settings": [
+    {
+      "type": "select",
+      "id": "default_view",
+      "label": "처음 보이는 화면",
+      "options": [
+        { "value": "grid", "label": "그리드" },
+        { "value": "sphere", "label": "입체 구" }
+      ],
+      "default": "grid"
+    },
+    { "type": "checkbox", "id": "show_all", "label": "상세 이미지도 목록에 함께 표시", "default": true },
+    { "type": "checkbox", "id": "empty_frames", "label": "그리드에 빈 프레임 섞기", "default": true },
+    { "type": "checkbox", "id": "grayscale", "label": "목록 사진 흑백 (마우스를 올리면 컬러)", "default": true },
+    { "type": "color", "id": "bg_color", "label": "배경색", "default": "#FFFCF9" },
+    { "type": "color", "id": "frame_color", "label": "프레임 색", "default": "#E6E0D9" }
+  ],
+  "blocks": [
+    {
+      "type": "project",
+      "name": "프로젝트",
+      "settings": [
+        { "type": "text", "id": "title", "label": "제목", "default": "project" },
+        { "type": "text", "id": "category", "label": "분류 (선택)", "info": "필터와 입체 보기의 연결선에 쓰입니다. 비워 두면 프로젝트별로 묶입니다." },
+        { "type": "text", "id": "meta", "label": "부가 정보 (선택)", "info": "예: 2026, Seoul" },
+        { "type": "image_picker", "id": "cover", "label": "표지 이미지" },
+        { "type": "url", "id": "link", "label": "다른 주소로 연결 (선택)", "info": "비워 두면 아래 내용으로 만든 상세 화면이 열립니다." },
+        { "type": "header", "content": "상세 화면" },
+        { "type": "richtext", "id": "description", "label": "설명" },
+        { "type": "image_picker", "id": "image_1", "label": "이미지 1" },
+        { "type": "image_picker", "id": "image_2", "label": "이미지 2" },
+        { "type": "image_picker", "id": "image_3", "label": "이미지 3" },
+        { "type": "image_picker", "id": "image_4", "label": "이미지 4" },
+        { "type": "image_picker", "id": "image_5", "label": "이미지 5" },
+        { "type": "image_picker", "id": "image_6", "label": "이미지 6" },
+        { "type": "image_picker", "id": "image_7", "label": "이미지 7" },
+        { "type": "image_picker", "id": "image_8", "label": "이미지 8" }
+      ]
+    }
+  ],
+  "presets": [{ "name": "Project 갤러리" }]
+}
+{% endschema %}
