@@ -95,6 +95,40 @@
   object-fit: contain;
 }
 
+/* 이미지 로딩 스켈레톤 */
+.p26-gallery .is-skeleton {
+  background: linear-gradient(100deg, #f0f0f0 35%, #f8f8f8 50%, #f0f0f0 65%) 100% 0 / 250% 100% #f0f0f0;
+  animation: p26-skeleton 1.6s ease-in-out infinite;
+}
+
+.p26-gallery .is-skeleton.is-loading img {
+  opacity: 0;
+}
+
+.p26-gallery .is-skeleton img {
+  transition: opacity 0.4s ease;
+}
+
+@keyframes p26-skeleton {
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: 0 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p26-gallery .is-skeleton {
+    background: #f0f0f0;
+    animation: none;
+  }
+
+  .p26-gallery .is-skeleton img {
+    transition: none;
+  }
+}
+
 @media screen and (min-width: 750px) {
   .p26-gallery-mobile {
     display: none !important;

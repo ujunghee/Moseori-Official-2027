@@ -272,6 +272,14 @@
     {% endstyle %}
         
     {{ 'base.css' | asset_url | stylesheet_tag }}
+    {%- if template == 'page.about' or template == 'page.contact' -%}
+      <style>
+        /* About 이미지와 Contact 시안의 배경색에 맞춘다 */
+        body {
+          background: #fffcf9;
+        }
+      </style>
+    {%- endif -%}
     
     {%- if settings.cart_type == 'drawer' -%}
       {{ 'component-cart-drawer.css' | asset_url | stylesheet_tag }}

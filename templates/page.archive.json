@@ -121,7 +121,7 @@
         "default_view": "grid",
         "show_all": true,
         "grayscale": true,
-        "bg_color": "#FFFCF9"
+        "bg_color": "#FFFFFF"
       }
     }
   },

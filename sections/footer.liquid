@@ -1,5 +1,5 @@
 {% comment %}theme-check-disable UndefinedObject{% endcomment %}
-{%- if template.name == 'collection' or template.name == 'product' or template == 'page.archive' -%}
+{%- if template.name == 'collection' or template.name == 'product' or template == 'page.archive' or template contains 'page.about' or template contains 'page.policy' -%}
 {%- style -%}
   body {
     grid-template-rows: 1fr auto;
@@ -43,90 +43,134 @@
 </footer>
 {%- else -%}
 {%- style -%}
-  .footer {
-   margin-top: 0px;
-    padding: 0 2rem 2rem !important;
-    transition: .3s;
-    background: inherit;
+  .contact-footer {
     display: flex;
-    width: 100%;
     align-items: flex-end;
-    flex-wrap: wrap;
     justify-content: space-between;
+    gap: 2.4rem 4rem;
+    width: 100%;
+    padding: 0 2.4rem 2.4rem;
+    color: #000;
+    font-family: "Times New Roman", Times, serif;
+    font-size: 1.4rem;
+    font-weight: 400;
+    line-height: 1.8rem;
+    letter-spacing: 0;
   }
-  .terms__conditions {
-    display:flex;
+  .contact-footer__info {
+    display: flex;
+    align-items: flex-end;
+    gap: 4.4rem;
+    min-width: 0;
   }
-  .terms__conditions p {
-    padding:0;
-    font-size:13px;
-  }
-  .address {
+  .contact-footer__item {
     display: flex;
     flex-direction: column;
-    align-items: flex-end;
-  }
-  .address p {
-    font-size: 13px;
-    padding: 0;
-    color: rgba(var(--color-foreground), 0.75) !important;
+    gap: 1rem;
     margin: 0;
-    text-align: right;
   }
-  .address p a[href^="tel:"] {
-    color: rgba(var(--color-foreground), 0.75) !important;
-    text-decoration: none !important;
+  .contact-footer__label {
+    color: #000;
   }
-  .footer div small {
-    color:var(--main-color-black);
-    font-size: 13px;
-    letter-spacing: 0;
+  .contact-footer__value {
+    color: #757575;
   }
-  .terms__conditions a {
+  .contact-footer__meta {
+    display: flex;
+    align-items: flex-end;
+    gap: 2.4rem;
+    flex: none;
+    white-space: nowrap;
+  }
+  .contact-footer__meta a {
+    color: inherit;
     text-decoration: none;
-    font-size: 13px;
-    letter-spacing: 0;
-    color:var(--main-color-black);
-  }
-  .section-{{ section.id }}-padding {
-    padding-top: {{ section.settings.padding_top | times: 0.75 | round: 0 }}px;
-    padding-bottom: {{ section.settings.padding_bottom | times: 0.75 | round: 0 }}px;
   }
 
-  @media screen and (max-width: 768px) {
-    .footer {
-        padding: 0 2rem 2rem !important;
-        justify-content: end;
-        flex-direction: column;
-    }
+  .contact-footer__sep {
+    padding: 0 0.4rem;
+  }
+  .contact-footer__break {
+    display: none;
+  }
 
-    .section-{{ section.id }}-padding {
-      padding-top: {{ section.settings.padding_top }}px;
-      padding-bottom: {{ section.settings.padding_bottom }}px;
+  @media screen and (max-width: 989px) {
+    .contact-footer {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 2rem;
+      padding: 2.4rem 2.4rem 2rem;
     }
-    
-    .shopify-section-group-footer-group {
-        height: auto;
-        z-index: 2;
-        width: 100%;
-        opacity: 0.5;
+    .contact-footer__info {
+      display: grid;
+      grid-template-columns: minmax(0, 1.55fr) minmax(0, 0.85fr);
+      gap: 1.6rem 2rem;
+      align-items: start;
     }
-    .terms__conditions a {
-      color:white;
+    .contact-footer__item {
+      gap: 0.4rem;
     }
-    .footer div small {
-      color:white;
+    .contact-footer__item:last-child {
+      grid-column: 1 / -1;
+    }
+    .contact-footer__meta {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      align-items: baseline;
+      gap: 0.8rem 1.6rem;
+      width: 100%;
+      white-space: normal;
+    }
+    .contact-footer__name {
+      grid-column: 1 / -1;
+    }
+    .contact-footer__terms {
+      order: 2;
+    }
+    .contact-footer__copy {
+      order: 3;
+      justify-self: end;
     }
   }
-    {% if template contains 'page.about' or template contains 'page.contact' or template contains 'page.policy' %}
+
+  @media screen and (max-width: 749px) {
+    .contact-footer {
+      padding: 2.4rem 2rem 2.4rem;
+      font-size: 1.2rem;
+      line-height: 1.6rem;
+    }
+    .contact-footer__terms,
+    .contact-footer__copy {
+      font-size: 1.2rem;
+    }
+    .contact-footer__terms {
+      line-height: 1.8rem;
+    }
+    .contact-footer__copy {
+      line-height: 2rem;
+    }
+    .contact-footer__info {
+      display: flex;
+      flex-direction: column;
+      gap: 1.4rem;
+    }
+    .contact-footer__address,
+    .contact-footer__phone {
+      display: block;
+    }
+    .contact-footer__break {
+      display: block;
+    }
+    .contact-footer__sep {
+      display: none;
+    }
+  }
+
+    {% if template contains 'page.contact' %}
       .shopify-section-group-footer-group {
         height: auto;
         width: 100%;
         grid-area: 4; /* body 그리드의 마지막 줄에 고정해 푸터를 하단에 둔다 */
-      }
-      .footer div small,
-      .terms__conditions a {
-        color: black;
       }
     {% else %}
       .shopify-section-group-footer-group {
@@ -134,33 +178,30 @@
       }
     {% endif %}
 {%- endstyle -%}
-<footer class="footer">
-  {%- liquid
-    assign has_social_icons = true
-    if settings.social_facebook_link == blank and settings.social_instagram_link == blank and settings.social_youtube_link == blank and settings.social_tiktok_link == blank and settings.social_twitter_link == blank and settings.social_pinterest_link == blank and settings.social_snapchat_link == blank and settings.social_tumblr_link == blank and settings.social_vimeo_link == blank
-      assign has_social_icons = false
-    endif
-
-    if settings.brand_image == blank and settings.brand_headline == blank and settings.brand_description == blank
-      assign brand_empty = true
-    endif
-
-    if section.blocks.size == 1 and section.blocks[0].type == 'brand_information' and brand_empty and has_social_icons == false and section.settings.newsletter_enable == false and section.settings.enable_follow_on_shop == false
-      assign only_empty_brand = true
-    endif
-  -%}
-  
- <div class="terms__conditions">
-   <a href="/pages/terms_conditions">TERMS & CONDITIONS</a>
- </div>
- <div class="address">
-   <small>© 2024, MOSEORI</small>
-   <p>CHOI MUSEON</p>
-   <p>ADDRESS : 1F 133, Sinheung-ro, Yongsan-gu, Seoul, Republic of Korea  | 010-9374-3822</p>
-   <p>BUSINESS REGISTRATION : 885-22-02056</p>
-   <p>ONLINE BUSINESS REGISTRATION : 제 2025-서울용산-0813호</p>
- </div>
-
+<footer class="contact-footer">
+  <div class="contact-footer__info">
+    <p class="contact-footer__item">
+      <span class="contact-footer__label">ONLINE BUSINESS REGISTRATION</span>
+      <span class="contact-footer__value">제 2025-서울용산-0813호</span>
+    </p>
+    <p class="contact-footer__item">
+      <span class="contact-footer__label">BUSINESS REGISTRATION</span>
+      <span class="contact-footer__value">885-22-02056</span>
+    </p>
+    <p class="contact-footer__item">
+      <span class="contact-footer__label">ADDRESS</span>
+      <span class="contact-footer__value">
+        <span class="contact-footer__address">1F 133, Sinheung-ro, Yongsan-gu,<br class="contact-footer__break"> Seoul, Republic of Korea</span>
+        <span class="contact-footer__sep">|</span>
+        <span class="contact-footer__phone">010-9374-3822</span>
+      </span>
+    </p>
+  </div>
+  <div class="contact-footer__meta">
+    <span class="contact-footer__name">CHOI MUSEON</span>
+    <span class="contact-footer__copy">© 2024, MOSEORI</span>
+    <a class="contact-footer__terms" href="/pages/terms_conditions">TERMS &amp; CONDITIONS</a>
+  </div>
 </footer>
 {%- endif -%}
 
