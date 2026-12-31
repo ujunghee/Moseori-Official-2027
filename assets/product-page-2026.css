@@ -278,8 +278,16 @@
   gap: 1.6rem;
 }
 
-.p26 fieldset.product-form__input legend.form__label {
-  float: left;
+.p26 fieldset.product-form__input > legend.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.p26 fieldset.product-form__input .form__label {
   flex: none;
   margin: 0 1rem 0 0;
   padding: 0;
@@ -290,7 +298,7 @@
   letter-spacing: 0;
 }
 
-.p26 fieldset.product-form__input--swatch legend.form__label {
+.p26 fieldset.product-form__input--swatch .form__label {
   margin-right: 0;
 }
 
@@ -577,6 +585,16 @@
 
 /* --- 모바일: 갤러리 슬라이더 --- */
 @media screen and (max-width: 749px) {
+  /* 이미지를 화면 맨 위부터 깔고 헤더(z-index 5)를 그 위에 겹친다 */
+  .p26__wrap:has(.p26-slide) {
+    padding-top: 0;
+  }
+
+  .p26__gallery {
+    position: relative;
+    z-index: 0;
+  }
+
   .p26__info {
     padding: 0 2rem;
   }

@@ -14,9 +14,9 @@ document.addEventListener('DOMContentLoaded', function() {
     }
     
     if (navMenu && navMenuBtn) {
-      navMenuBtn.addEventListener('click', () => {
-        navMenu.classList.toggle('active')
-        if(navMenuBtn.innerHTML === 'menu') {
+      const setMenu = (open) => {
+        navMenu.classList.toggle('active', open)
+        if(open) {
           navMenuBtn.innerHTML = 'close'
           setLogoWhite(true)
           
@@ -31,6 +31,18 @@ document.addEventListener('DOMContentLoaded', function() {
               el.style.color = ""
             })
         }
+      }
+
+      navMenuBtn.addEventListener('click', () => setMenu(!navMenu.classList.contains('active')))
+
+      navMenu.addEventListener('click', (e) => {
+        const link = e.target.closest('a')
+        if (link && !link.classList.contains('nav-submenu-toggle')) setMenu(false)
+      })
+
+      // 뒤로 가기로 돌아왔을 때 메뉴가 열린 채 남지 않게 한다
+      window.addEventListener('pageshow', (e) => {
+        if (e.persisted) setMenu(false)
       })
     }
 });

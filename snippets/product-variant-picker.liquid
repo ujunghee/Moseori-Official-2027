@@ -54,10 +54,12 @@
       {%- if picker_type == 'swatch' -%}
         <fieldset class="js product-form__input product-form__input--swatch{{ option_class }}">
           {%- if inline_labels -%}
-            <legend class="form__label">
+            {%- comment -%} Safari는 legend를 옵션과 같은 줄에 놓지 못해 보이는 라벨은 span으로 둔다 {%- endcomment -%}
+            <legend class="visually-hidden">
               {{- option_label -}}
-              <span class="visually-hidden">: <span data-selected-value>{{ option.selected_value }}</span></span>
+              : <span data-selected-value>{{ option.selected_value }}</span>
             </legend>
+            <span class="form__label" aria-hidden="true">{{ option_label }}</span>
           {%- else -%}
           <legend class="form__label">
             {{ option.name }}:
@@ -76,7 +78,12 @@
         </fieldset>
       {%- elsif picker_type == 'button' -%}
         <fieldset class="js product-form__input product-form__input--pill{{ option_class }}">
-          <legend class="form__label">{{ option_label }}</legend>
+          {%- if inline_labels -%}
+            <legend class="visually-hidden">{{ option_label }}</legend>
+            <span class="form__label" aria-hidden="true">{{ option_label }}</span>
+          {%- else -%}
+            <legend class="form__label">{{ option_label }}</legend>
+          {%- endif -%}
           {% render 'product-variant-options',
             product: product,
             option: option,

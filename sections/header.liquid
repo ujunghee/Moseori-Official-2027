@@ -297,9 +297,43 @@
         flex-direction: column;
         gap: 8px;
       }
+      .custom-menu-section {
+        overflow-y: auto;
+        overscroll-behavior: contain;
+      }
+      /* 메뉴가 닫혀 있으면 펼쳐진 하위 메뉴가 뒤의 상품 터치를 막지 않게 한다 */
+      .custom-menu-section:not(.active),
+      .custom-menu-section:not(.active) * {
+        visibility: hidden;
+        pointer-events: none;
+      }
       .nav-menu-mb {
         display:flex;
-        padding: 6rem 2rem 0;
+        padding: 7.6rem 2.4rem 4rem;
+      }
+      .nav-menu-mb > ul {
+        width: 100%;
+        gap: 0;
+      }
+      .nav-menu-mb a {
+        padding: 1rem 0;
+        font-size: 2rem;
+        line-height: 2.4rem;
+      }
+      .nav-menu-mb .submenu {
+        gap: 0;
+        padding: 0 0 0 1.2rem;
+      }
+      .nav-menu-mb .submenu > li:first-child {
+        padding-top: 0;
+      }
+      .nav-menu-mb .submenu > li:last-child {
+        padding-bottom: 1.2rem;
+      }
+      .nav-menu-mb .submenu a {
+        padding: 0.8rem 0;
+        font-size: 1.6rem;
+        line-height: 2rem;
       }
     }
   
