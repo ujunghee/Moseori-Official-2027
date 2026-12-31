@@ -45,7 +45,7 @@
             assign shown = 0
             assign seen = '|'
           -%}
-          {%- for i in (0..8) -%}
+          {%- for i in (0..20) -%}
             {%- liquid
               if i == 0
                 assign img = block.settings.cover
@@ -165,7 +165,7 @@
           {%- endif -%}
 
           {%- assign seen = '|' | append: cover.id | append: '|' -%}
-          {%- for i in (1..8) -%}
+          {%- for i in (1..20) -%}
             {%- assign key = 'image_' | append: i -%}
             {%- assign img = block.settings[key] -%}
             {%- assign marker = '|' | append: img.id | append: '|' -%}
@@ -224,7 +224,19 @@
         { "type": "image_picker", "id": "image_5", "label": "이미지 5" },
         { "type": "image_picker", "id": "image_6", "label": "이미지 6" },
         { "type": "image_picker", "id": "image_7", "label": "이미지 7" },
-        { "type": "image_picker", "id": "image_8", "label": "이미지 8" }
+        { "type": "image_picker", "id": "image_8", "label": "이미지 8" },
+        { "type": "image_picker", "id": "image_9", "label": "이미지 9" },
+        { "type": "image_picker", "id": "image_10", "label": "이미지 10" },
+        { "type": "image_picker", "id": "image_11", "label": "이미지 11" },
+        { "type": "image_picker", "id": "image_12", "label": "이미지 12" },
+        { "type": "image_picker", "id": "image_13", "label": "이미지 13" },
+        { "type": "image_picker", "id": "image_14", "label": "이미지 14" },
+        { "type": "image_picker", "id": "image_15", "label": "이미지 15" },
+        { "type": "image_picker", "id": "image_16", "label": "이미지 16" },
+        { "type": "image_picker", "id": "image_17", "label": "이미지 17" },
+        { "type": "image_picker", "id": "image_18", "label": "이미지 18" },
+        { "type": "image_picker", "id": "image_19", "label": "이미지 19" },
+        { "type": "image_picker", "id": "image_20", "label": "이미지 20" }
       ]
     }
   ],

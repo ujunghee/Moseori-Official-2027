@@ -8,23 +8,6 @@
   const lerp = (a, b, t) => a + (b - a) * t;
   const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
 
-  // 새로고침해도 같은 배치가 나오도록 고정된 난수
-  function seeded(seed) {
-    let s = seed;
-    return () => {
-      s = (s * 16807) % 2147483647;
-      return (s - 1) / 2147483646;
-    };
-  }
-
-  function shuffle(list, rand) {
-    for (let i = list.length - 1; i > 0; i--) {
-      const j = Math.floor(rand() * (i + 1));
-      [list[i], list[j]] = [list[j], list[i]];
-    }
-    return list;
-  }
-
   class ProjectGallery extends HTMLElement {
     connectedCallback() {
       if (this.ready) return;
@@ -295,8 +278,8 @@
       this.tw = tw;
       this.th = th;
 
-      const rand = seeded(visible.length * 31 + cols);
-      const order = shuffle(visible.slice(), rand);
+      // 같은 아카이브 사진을 붙여 두어 목록 호버 때 해당 묶음이 바로 보이게 한다
+      const order = visible.slice().sort((a, b) => Number(a.project) - Number(b.project) || a.i - b.i);
       const n = order.length;
       const rows = Math.ceil(n / cols);
 
