@@ -49,7 +49,16 @@
       this.articles = [...this.querySelectorAll('[data-pg-article]')];
       this.baseTitle = document.title;
       this.reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      this.fine = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+      const fineQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
+      this.fine = fineQuery.matches;
+      // 모바일 화면 모드로 연 뒤 PC 화면으로 바꿔도 호버가 동작하게 한다
+      this.on(fineQuery, 'change', (e) => {
+        this.fine = e.matches;
+        if (!this.fine) {
+          this.setLit(null);
+          this.setHover(null);
+        }
+      });
       this.mobile = window.matchMedia('screen and (max-width: 749px)');
 
       this.tiles = [...this.querySelectorAll('[data-pg-tile]')].map((el, i) => ({
