@@ -91,6 +91,7 @@
       cancelAnimationFrame(this.scrollRaf);
       clearTimeout(this.resizeTimer);
       clearTimeout(this.litTimer);
+      clearTimeout(this.flightTimer);
       this.endFlight();
       this.ready = false;
     }
@@ -853,12 +854,56 @@
       this.reveals = [];
     }
 
+    stopDetailMotion(article) {
+      this.endReveal();
+      this.endCloseFade();
+      const nodes = [this.detail, this.closeBtn, this.progress, article, article && article.track];
+      if (article) nodes.push(...article.querySelectorAll('*'));
+      nodes.forEach((el) => {
+        if (el && el.getAnimations) el.getAnimations().forEach((a) => a.cancel());
+      });
+    }
+
+    heroInView(article) {
+      const hero = article && article.hero;
+      if (!hero) return false;
+      const r = hero.getBoundingClientRect();
+      const view = this.detail.getBoundingClientRect();
+      const seenX = Math.min(r.right, view.right) - Math.max(r.left, view.left);
+      const seenY = Math.min(r.bottom, view.bottom) - Math.max(r.top, view.top);
+      return seenX >= Math.min(r.width, view.width) * 0.55 && seenY >= Math.min(r.height, view.height) * 0.55;
+    }
+
+    fadeOutClose(article, keepHero) {
+      const nodes = [
+        this.closeBtn,
+        this.progress,
+        article.querySelector('.pg-info__head'),
+        ...article.track.children,
+      ].filter((el) => el && (!keepHero || el !== article.hero));
+      this.closeFades = nodes.map((el) => {
+        const from = getComputedStyle(el).opacity;
+        return el.animate([{ opacity: from }, { opacity: 0 }], { duration: 220, easing: 'ease', fill: 'forwards' });
+      });
+      return Promise.race([
+        Promise.all(this.closeFades.map((a) => a.finished.catch(() => {}))),
+        new Promise((resolve) => setTimeout(resolve, 280)),
+      ]);
+    }
+
+    endCloseFade() {
+      (this.closeFades || []).forEach((a) => a.cancel());
+      this.closeFades = [];
+    }
+
     open(article, tile, instant) {
       if (!article) return;
       cancelAnimationFrame(this.scrollRaf);
       this.closing = false;
       this.endFlight();
-      this.endReveal();
+      this.stopDetailMotion(article);
+      article.classList.remove('is-gone');
+      this.detail.classList.remove('is-leaving');
       this.setHover(null);
       this.current = article;
       this.source = tile;
@@ -895,14 +940,16 @@
       this.endFlight();
       this.onPanUp();
       this.panning = false;
-      this.endReveal();
+      this.stopDetailMotion(article);
       document.title = this.baseTitle;
 
       const finish = () => {
         this.current = null;
         this.closing = false;
+        this.endCloseFade();
         this.detail.hidden = true;
-        this.detail.classList.remove('is-moving');
+        this.detail.classList.remove('is-moving', 'is-leaving');
+        article.classList.remove('is-gone');
         article.hidden = true;
         this.source = null;
         this.stage.inert = false;
@@ -919,35 +966,20 @@
         return;
       }
       this.detail.classList.add('is-moving');
-      // 중간까지 본 뒤 닫아도, 처음에 누른 사진이 그 자리로 돌아가게 한다
-      this.restoreHero(article).then(() => {
+      // 스크롤로 되돌리지 않고, 남는 화면을 먼저 지운 뒤 누른 사진만 줄인다
+      const keepHero = this.heroInView(article);
+      this.fadeOutClose(article, keepHero).then(() => {
         if (!this.closing || this.current !== article) return;
+        if (!keepHero) {
+          article.track.scrollTop = 0;
+          article.track.scrollLeft = 0;
+        }
         this.fly(tile, article, false, finish);
+        article.classList.add('is-gone');
+        this.detail.classList.add('is-leaving');
         this.wake();
       });
       this.wake();
-    }
-
-    restoreHero(article) {
-      const track = article.track;
-      const prop = this.mobile.matches ? 'scrollTop' : 'scrollLeft';
-      const from = track[prop];
-      if (from < 2) return Promise.resolve();
-      const duration = 380;
-      return new Promise((resolve) => {
-        const start = performance.now();
-        const tick = (now) => {
-          if (!this.closing) {
-            resolve();
-            return;
-          }
-          const t = clamp((now - start) / duration, 0, 1);
-          track[prop] = from * (1 - easeInOut(t));
-          if (t < 1) this.scrollRaf = requestAnimationFrame(tick);
-          else resolve();
-        };
-        this.scrollRaf = requestAnimationFrame(tick);
-      });
     }
 
     fly(tile, article, opening, done) {
@@ -972,15 +1004,22 @@
       hero.classList.add('is-flying');
 
       const frames = [frame(from), frame(to)];
-      const anim = el.animate(opening ? frames : frames.reverse(), { duration: opening ? 950 : 800, easing: EASE, fill: 'both' });
+      const duration = opening ? 950 : 800;
+      const anim = el.animate(opening ? frames : frames.reverse(), { duration, easing: EASE, fill: 'both' });
       this.flight = { el, hero, anim, done };
       anim.onfinish = () => this.endFlight();
+      // 일부 모바일 브라우저에서 finish 이벤트가 빠지면 사진이 남지 않게 한다
+      clearTimeout(this.flightTimer);
+      this.flightTimer = setTimeout(() => {
+        if (this.flight && this.flight.anim === anim) this.endFlight();
+      }, duration + 80);
     }
 
     endFlight() {
       const f = this.flight;
       if (!f) return;
       this.flight = null;
+      clearTimeout(this.flightTimer);
       f.anim.onfinish = null;
       f.anim.cancel();
       f.el.remove();

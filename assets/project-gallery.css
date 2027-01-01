@@ -363,10 +363,14 @@ body:has(.pg.is-open) footer.shop-footer a {
   box-shadow: none;
 }
 
-.pg-detail.is-moving {
+.pg-detail.is-leaving {
   background-color: transparent;
   -webkit-backdrop-filter: blur(0);
   backdrop-filter: blur(0);
+}
+
+.pg-article.is-gone {
+  visibility: hidden;
 }
 
 .pg .pg-close {
@@ -522,7 +526,8 @@ body:has(.pg.is-open) footer.shop-footer a {
   transition: opacity 0.35s ease;
 }
 
-.pg-detail.is-moving .pg-reveal {
+.pg-detail.is-moving .pg-reveal,
+.pg-detail.is-moving .pg-close {
   opacity: 0;
 }
 
