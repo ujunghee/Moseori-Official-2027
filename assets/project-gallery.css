@@ -519,11 +519,15 @@ body:has(.pg.is-open) footer.shop-footer a {
 }
 
 .pg-reveal {
-  transition: opacity 0.2s ease;
+  transition: opacity 0.35s ease;
 }
 
 .pg-detail.is-moving .pg-reveal {
   opacity: 0;
+}
+
+.pg-detail.is-moving .pg-track {
+  pointer-events: none;
 }
 
 .pg-fly {

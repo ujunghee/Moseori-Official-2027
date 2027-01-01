@@ -66,6 +66,7 @@
       this.gridScroll = window.scrollY;
       this.savedScroll = 0;
       this.current = null;
+      this.closing = false;
       this.touches = new Map();
 
       this.articles.forEach((a) => {
@@ -87,6 +88,7 @@
       this.abort.abort();
       this.menuWatch.disconnect();
       cancelAnimationFrame(this.raf);
+      cancelAnimationFrame(this.scrollRaf);
       clearTimeout(this.resizeTimer);
       clearTimeout(this.litTimer);
       this.endFlight();
@@ -661,6 +663,7 @@
     }
 
     onKey(e) {
+      if (this.closing) return;
       if (e.key === 'Escape') {
         if (this.current) this.navigate(null);
         else if (this.menuOpen) this.setMenu(false);
@@ -852,6 +855,8 @@
 
     open(article, tile, instant) {
       if (!article) return;
+      cancelAnimationFrame(this.scrollRaf);
+      this.closing = false;
       this.endFlight();
       this.endReveal();
       this.setHover(null);
@@ -882,24 +887,28 @@
     }
 
     close() {
+      if (this.closing) return;
       const article = this.current;
       const tile = this.source;
+      if (!article) return;
+      this.closing = true;
       this.endFlight();
       this.onPanUp();
       this.panning = false;
       this.endReveal();
-      this.current = null;
       document.title = this.baseTitle;
-      this.stage.inert = false;
-      this.bar.inert = false;
-      this.menu.inert = false;
-      this.classList.remove('is-open');
 
       const finish = () => {
+        this.current = null;
+        this.closing = false;
         this.detail.hidden = true;
         this.detail.classList.remove('is-moving');
         article.hidden = true;
         this.source = null;
+        this.stage.inert = false;
+        this.bar.inert = false;
+        this.menu.inert = false;
+        this.classList.remove('is-open');
         this.render();
         if (this.byKey && this.returnTo) this.returnTo.focus({ preventScroll: true });
         this.returnTo = null;
@@ -910,24 +919,39 @@
         return;
       }
       this.detail.classList.add('is-moving');
-      this.fly(tile, article, false, finish);
+      // 중간까지 본 뒤 닫아도, 처음에 누른 사진이 그 자리로 돌아가게 한다
+      this.restoreHero(article).then(() => {
+        if (!this.closing || this.current !== article) return;
+        this.fly(tile, article, false, finish);
+        this.wake();
+      });
       this.wake();
     }
 
-    fly(tile, article, opening, done) {
-      let hero = article.hero;
-      if (!opening && this.mobile.matches) {
-        // 아래로 내려 둔 채 닫으면 가장 많이 보이는 사진에서 돌아간다
-        const view = article.track.getBoundingClientRect();
-        const seen = (s) => {
-          const r = s.getBoundingClientRect();
-          return Math.min(r.bottom, view.bottom) - Math.max(r.top, view.top);
+    restoreHero(article) {
+      const track = article.track;
+      const prop = this.mobile.matches ? 'scrollTop' : 'scrollLeft';
+      const from = track[prop];
+      if (from < 2) return Promise.resolve();
+      const duration = 380;
+      return new Promise((resolve) => {
+        const start = performance.now();
+        const tick = (now) => {
+          if (!this.closing) {
+            resolve();
+            return;
+          }
+          const t = clamp((now - start) / duration, 0, 1);
+          track[prop] = from * (1 - easeInOut(t));
+          if (t < 1) this.scrollRaf = requestAnimationFrame(tick);
+          else resolve();
         };
-        hero = article.slides.reduce((best, s) => (seen(s) > seen(best) ? s : best), hero);
-      } else if (!opening && hero.getBoundingClientRect().right < 0) {
-        // 옆으로 넘겨 둔 채 닫으면 지금 보이는 사진에서 돌아간다
-        hero = [...article.track.querySelectorAll('[data-pg-slide]')].find((s) => s.getBoundingClientRect().left >= 0) || hero;
-      }
+        this.scrollRaf = requestAnimationFrame(tick);
+      });
+    }
+
+    fly(tile, article, opening, done) {
+      const hero = article.hero;
       const to = hero.getBoundingClientRect();
       const w = this.tw * tile.s, h = this.th * tile.s;
       const from = { left: tile.x - w / 2, top: tile.y - h / 2, width: w, height: h };
