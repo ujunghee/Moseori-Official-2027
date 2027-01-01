@@ -48,6 +48,8 @@
         el, i, group: el.dataset.group, project: el.dataset.project,
         x: 0, y: 0, s: 1, o: 1, z: 0, dim: 0, lit: 0, from: null, shown: true,
       }));
+      // 그리드 목록은 프로젝트별로 묶지 않고, 페이지를 열 때마다 사진을 섞어 보여 준다
+      this.gridOrder = this.shuffle(this.tiles.slice());
       this.links = [];
       this.litProject = null;
       this.pickedGroup = null;
@@ -72,7 +74,7 @@
         a.text = a.querySelector('[data-pg-text]');
       });
 
-      this.tiles.forEach((t, i) => this.watchLoad(t, i));
+      this.gridOrder.forEach((t, i) => this.watchLoad(t, i));
       this.buildMenu();
       this.bind();
       this.bar.hidden = !this.tiles.length;
@@ -142,6 +144,14 @@
       this.on(window, 'pointerup', () => this.onPanUp());
       this.on(window, 'pointercancel', () => this.onPanUp());
       this.on(this.detail, 'dragstart', (e) => e.preventDefault());
+    }
+
+    shuffle(list) {
+      for (let i = list.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [list[i], list[j]] = [list[j], list[i]];
+      }
+      return list;
     }
 
     watchLoad(t, i) {
@@ -278,8 +288,7 @@
       this.tw = tw;
       this.th = th;
 
-      // 같은 아카이브 사진을 붙여 두어 목록 호버 때 해당 묶음이 바로 보이게 한다
-      const order = visible.slice().sort((a, b) => Number(a.project) - Number(b.project) || a.i - b.i);
+      const order = this.gridOrder && this.gridOrder.length === visible.length ? this.gridOrder : visible;
       const n = order.length;
       const rows = Math.ceil(n / cols);
 
